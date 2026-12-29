@@ -31,6 +31,7 @@ export default defineConfig({
     server: {
         watch: {
             ignored: [
+                '**/api/**',
                 '**/.agents/**',
                 '**/.claude/**',
                 '**/.cursor/**',
@@ -41,6 +42,7 @@ export default defineConfig({
     },
     lint: {
         ignorePatterns: [
+            'api/**',
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -65,6 +67,7 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            'api/**',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

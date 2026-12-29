@@ -1,0 +1,308 @@
+[
+  {
+    "name": "ListPelajaran halaman 1",
+    "path": "/api/migrasi/admin/pelajaran/ListPelajaran/1"
+  },
+  {
+    "name": "ListPelajaran halaman 5",
+    "path": "/api/migrasi/admin/pelajaran/ListPelajaran/5"
+  },
+  {
+    "name": "pelajaran UpdateStatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/UpdateStatus",
+    "vars": {"k": "SELECT kd_pelajaran FROM pelajaran WHERE status_pelajaran=1 ORDER BY 1 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "status": "0"},
+    "tables": {"pelajaran": []}
+  },
+  {
+    "name": "EditPelajaran",
+    "path": "/api/migrasi/admin/pelajaran/EditPelajaran/${k}",
+    "vars": {"k": "SELECT kd_pelajaran FROM pelajaran ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "EditPelajaran tidak ada",
+    "path": "/api/migrasi/admin/pelajaran/EditPelajaran/XXXX"
+  },
+  {
+    "name": "pelajaran lastCode",
+    "path": "/api/migrasi/admin/pelajaran/lastCode"
+  },
+  {
+    "name": "StorePelajaran",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/StorePelajaran",
+    "form": {"kd_pelajaran": "P990", "nm_pelajaran": "Pelajaran O'uji"},
+    "tables": {"pelajaran": []}
+  },
+  {
+    "name": "UpdatePelajaran",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/UpdatePelajaran",
+    "vars": {"k": "SELECT kd_pelajaran FROM pelajaran ORDER BY 1 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "nm_pelajaran": "Pelajaran uji"},
+    "tables": {"pelajaran": []}
+  },
+  {
+    "name": "ListDetail soal_latihan",
+    "path": "/api/migrasi/admin/pelajaran/detail/ListDetail/soal_latihan"
+  },
+  {
+    "name": "ListDetail soal_ujian",
+    "path": "/api/migrasi/admin/pelajaran/detail/ListDetail/soal_ujian"
+  },
+  {
+    "name": "ListDetail tabel lain ditolak",
+    "path": "/api/migrasi/admin/pelajaran/detail/ListDetail/peserta",
+    "ignore": ["message"],
+    "differs": {"reason": "Nama tabel dari klien hanya boleh soal_latihan atau soal_ujian", "status": 400, "body": {"status": 400}}
+  },
+  {
+    "name": "detail MateriPelajaran",
+    "path": "/api/migrasi/admin/pelajaran/detail/MateriPelajaran"
+  },
+  {
+    "name": "detail JenisUjian",
+    "path": "/api/migrasi/admin/pelajaran/detail/JenisUjian"
+  },
+  {
+    "name": "detail Kelas",
+    "path": "/api/migrasi/admin/pelajaran/detail/Kelas"
+  },
+  {
+    "name": "SoalLatihan soal_latihan halaman 1",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/SoalLatihan/1",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "table": "soal_latihan"}
+  },
+  {
+    "name": "SoalLatihanExport soal_latihan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/SoalLatihanExport",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "table": "soal_latihan"}
+  },
+  {
+    "name": "DeleteSoalLatihan soal_latihan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/DeleteSoalLatihan",
+    "vars": {"a,s": "SELECT kd_soal_latihan,kd_soal FROM soal_latihan ORDER BY 1 LIMIT 1"},
+    "form": {"kd_soal_latu": "${a}", "kd_soal": "${s}", "table": "soal_latihan"},
+    "tables": {"soal_latihan": []}
+  },
+  {
+    "name": "SoalLatihan soal_ujian halaman 1",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/SoalLatihan/1",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "table": "soal_ujian"}
+  },
+  {
+    "name": "SoalLatihanExport soal_ujian",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/SoalLatihanExport",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "table": "soal_ujian"}
+  },
+  {
+    "name": "DeleteSoalLatihan soal_ujian",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/DeleteSoalLatihan",
+    "vars": {"a,s": "SELECT kd_soal_ujian,kd_soal FROM soal_ujian ORDER BY 1 LIMIT 1"},
+    "form": {"kd_soal_latu": "${a}", "kd_soal": "${s}", "table": "soal_ujian"},
+    "tables": {"soal_ujian": []}
+  },
+  {
+    "name": "SoalLatihan halaman 2",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/SoalLatihan/2",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "table": "soal_ujian"}
+  },
+  {
+    "name": "DetailTambahSoal",
+    "method": "POST",
+    "path": "/api/migrasi/admin/pelajaran/detail/DetailTambahSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"rbPelajaran": "${k}", "rbJenis": "${j}", "kelas": "${l}"},
+    "ignore": ["pelajaran.*", "jenisUjian.*", "kelas.*"],
+    "differs": {"reason": "SQL lama tidak sah dan selalu 500 (syarat terima banksoal butir 4)", "status": 200, "body": {"pelajaran": {}, "jenisUjian": {}, "kelas": {}}}
+  },
+  {
+    "name": "MataPelajaran",
+    "path": "/api/migrasi/admin/bank/soal/MataPelajaran"
+  },
+  {
+    "name": "ListSoal semua",
+    "method": "POST",
+    "path": "/api/migrasi/admin/bank/soal/ListSoal/1",
+    "form": {"soal_statis": "0"}
+  },
+  {
+    "name": "ListSoal saringan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/bank/soal/ListSoal/2",
+    "vars": {"k": "SELECT LEFT(kd_soal_statis,3) FROM soal GROUP BY 1 HAVING COUNT(*)>40 ORDER BY 1 LIMIT 1"},
+    "form": {"soal_statis": "${k}"}
+  },
+  {
+    "name": "StoreSoal",
+    "method": "POST",
+    "path": "/api/migrasi/admin/bank/soal/StoreSoal",
+    "form": {"kd_soal_statis": "P01", "kd_pelajaran": "P001", "soal": "<p>Soal O'uji</p>", "pil_a": "a", "pil_b": "b", "pil_c": "c", "pil_d": "d", "pil_e": "", "kunci": "B", "solusi": "<p>uji</p>", "status_soal": "1", "keterangan": "uji"},
+    "tables": {"soal": []}
+  },
+  {
+    "name": "EditSoal",
+    "path": "/api/migrasi/admin/bank/soal/EditSoal/${k}",
+    "vars": {"k": "SELECT kd_soal FROM soal WHERE solusi<>'' ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "EditSoal tidak ada",
+    "path": "/api/migrasi/admin/bank/soal/EditSoal/XXXXXX"
+  },
+  {
+    "name": "hapus soal",
+    "path": "/api/migrasi/admin/bank/soal/delete/${k}",
+    "vars": {"k": "SELECT kd_soal FROM soal WHERE solusi<>'' ORDER BY 1 LIMIT 1"},
+    "tables": {"soal": []}
+  },
+  {
+    "name": "UpdateSoal",
+    "method": "POST",
+    "path": "/api/migrasi/admin/bank/soal/UpdateSoal",
+    "vars": {"k": "SELECT kd_soal FROM soal WHERE solusi<>'' ORDER BY 1 LIMIT 1"},
+    "form": {"kd_soal_statis": "P01", "kd_pelajaran": "P001", "soal": "<p>Soal O'uji</p>", "pil_a": "a", "pil_b": "b", "pil_c": "c", "pil_d": "d", "pil_e": "", "kunci": "B", "solusi": "<p>uji</p>", "status_soal": "1", "keterangan": "uji", "kd_soal": "${k}"},
+    "tables": {"soal": []}
+  },
+  {
+    "name": "data MateriPelajaran",
+    "path": "/api/migrasi/admin/data/soal/MateriPelajaran"
+  },
+  {
+    "name": "data MateriPelajaranId",
+    "path": "/api/migrasi/admin/data/soal/MateriPelajaranId/${k}",
+    "vars": {"k": "SELECT kd_pelajaran FROM pelajaran ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "data JenisUjian",
+    "path": "/api/migrasi/admin/data/soal/JenisUjian"
+  },
+  {
+    "name": "data JenisUjianId",
+    "path": "/api/migrasi/admin/data/soal/JenisUjianId/1"
+  },
+  {
+    "name": "data Kelas",
+    "path": "/api/migrasi/admin/data/soal/Kelas"
+  },
+  {
+    "name": "data kelasId",
+    "path": "/api/migrasi/admin/data/soal/kelasId/I"
+  },
+  {
+    "name": "DataSoal latihan; waktu di luar data sengaja diisi, di API lama selalu 0",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/DataSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "latihan"},
+    "ignore": ["waktu"]
+  },
+  {
+    "name": "allSoal latihan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/allSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "latihan"}
+  },
+  {
+    "name": "HapusSoal latihan",
+    "path": "/api/migrasi/admin/data/soal/HapusSoal/latihan/${x}",
+    "vars": {"x": "SELECT kd_soal FROM soal_latihan GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "tables": {"soal_latihan": []}
+  },
+  {
+    "name": "DeleteSoal paket latihan berisi",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/DeleteSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "latihan"},
+    "tables": {"soal_latihan": []}
+  },
+  {
+    "name": "tambahSoal latihan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/tambahSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_latihan WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1", "x": "SELECT kd_soal FROM soal WHERE kd_soal NOT IN (SELECT kd_soal FROM soal_latihan) ORDER BY 1 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "latihan", "kd_soal": "${x}", "urutan": "99", "update_by": "uji", "waktu": "45"},
+    "tables": {"soal_latihan": []}
+  },
+  {
+    "name": "tambahSoal latihan sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/tambahSoal",
+    "vars": {"k,j,l,x": "SELECT kd_pelajaran,jenis_ujian,kelas,kd_soal FROM soal_latihan ORDER BY kd_soal_latihan LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "latihan", "kd_soal": "${x}", "urutan": "99", "update_by": "uji", "waktu": "45"}
+  },
+  {
+    "name": "DataSoal tryout; waktu di luar data sengaja diisi, di API lama selalu 0",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/DataSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "tryout"},
+    "ignore": ["waktu"]
+  },
+  {
+    "name": "allSoal tryout",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/allSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "tryout"}
+  },
+  {
+    "name": "HapusSoal tryout",
+    "path": "/api/migrasi/admin/data/soal/HapusSoal/tryout/${x}",
+    "vars": {"x": "SELECT kd_soal FROM soal_ujian GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "tables": {"soal_ujian": []}
+  },
+  {
+    "name": "DeleteSoal paket tryout berisi",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/DeleteSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "tryout"},
+    "tables": {"soal_ujian": []}
+  },
+  {
+    "name": "tambahSoal tryout",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/tambahSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1", "x": "SELECT kd_soal FROM soal WHERE kd_soal NOT IN (SELECT kd_soal FROM soal_ujian) ORDER BY 1 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "tryout", "kd_soal": "${x}", "urutan": "99", "update_by": "uji", "waktu": "45"},
+    "tables": {"soal_ujian": []}
+  },
+  {
+    "name": "tambahSoal tryout sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/tambahSoal",
+    "vars": {"k,j,l,x": "SELECT kd_pelajaran,jenis_ujian,kelas,kd_soal FROM soal_ujian ORDER BY kd_soal_ujian LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}", "table": "tryout", "kd_soal": "${x}", "urutan": "99", "update_by": "uji", "waktu": "45"}
+  },
+  {
+    "name": "DeleteSoal tanpa table ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/admin/data/soal/DeleteSoal",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM soal_ujian WHERE kd_soal IN (SELECT kd_soal FROM soal) GROUP BY 1,2,3 HAVING COUNT(*) BETWEEN 5 AND 60 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "form": {"pelajaran": "${k}", "jenis": "${j}", "kelas": "${l}"},
+    "ignore": ["message"],
+    "differs": {"reason": "Pemilih tabel kosong atau tidak dikenal ditolak dengan 400 (temuan QA 7)", "status": 400, "body": {"status": 400}, "writes": {"soal_ujian": 0}}
+  },
+  {
+    "name": "HapusSoal table tidak dikenal ditolak",
+    "path": "/api/migrasi/admin/data/soal/HapusSoal/lain/${x}",
+    "vars": {"x": "SELECT kd_soal FROM soal_ujian ORDER BY 1 LIMIT 1"},
+    "ignore": ["message"],
+    "differs": {"reason": "Pemilih tabel kosong atau tidak dikenal ditolak dengan 400 (temuan QA 7)", "status": 400, "body": {"status": 400}, "writes": {"soal_ujian": 0}}
+  }
+]

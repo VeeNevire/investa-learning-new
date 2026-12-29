@@ -1,0 +1,506 @@
+[
+  {
+    "name": "sertifikat index: peserta dengan sertifikat terbanyak",
+    "path": "/api/migrasi/admin/sertifikat/index",
+    "vars": {"uid": "SELECT uid_peserta FROM sertifikat WHERE status = 1 GROUP BY uid_peserta ORDER BY COUNT(*) DESC, uid_peserta LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "sertifikat index: sudah masuk dokumen profesional",
+    "path": "/api/migrasi/admin/sertifikat/index",
+    "vars": {"uid": "SELECT s.uid_peserta FROM sertifikat s JOIN peserta_sertifikat d ON d.sertifikat = s.id WHERE s.status = 1 ORDER BY s.id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "sertifikat index: peserta tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/index",
+    "query": {"uid_peserta": ""}
+  },
+  {
+    "name": "sertifikat index: tanpa uid_peserta",
+    "path": "/api/migrasi/admin/sertifikat/index",
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "Input uid_peserta wajib dikirim"}}
+  },
+  {
+    "name": "sertifikat list",
+    "path": "/api/migrasi/admin/sertifikat/list"
+  },
+  {
+    "name": "sertifikat list2: selalu 500, kolom sertifikat2.uid_peserta sudah tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/list2"
+  },
+  {
+    "name": "sertifikat koordinator",
+    "path": "/api/migrasi/admin/sertifikat/koordinator"
+  },
+  {
+    "name": "sertifikat peserta: tanpa template",
+    "path": "/api/migrasi/admin/sertifikat/peserta/${idg}",
+    "vars": {"idg": "SELECT idg FROM guru_koordinasi GROUP BY idg ORDER BY COUNT(*) DESC, idg LIMIT 1"}
+  },
+  {
+    "name": "sertifikat peserta: sebagian sudah punya sertifikat dari template",
+    "path": "/api/migrasi/admin/sertifikat/peserta/${idg}/${template}",
+    "vars": {"idg,template": "SELECT k.idg, s.template FROM guru_koordinasi k JOIN sertifikat s ON s.uid_peserta = k.uid AND s.deleted_at IS NULL AND s.template IS NOT NULL GROUP BY k.idg, s.template HAVING COUNT(DISTINCT k.uid) < (SELECT COUNT(*) FROM guru_koordinasi g WHERE g.idg = k.idg) ORDER BY COUNT(DISTINCT k.uid) DESC, k.idg, s.template LIMIT 1"}
+  },
+  {
+    "name": "sertifikat peserta: sertifikat dari template itu sudah dihapus",
+    "path": "/api/migrasi/admin/sertifikat/peserta/${idg}/${template}",
+    "vars": {"idg,template": "SELECT k.idg, s.template FROM guru_koordinasi k JOIN sertifikat s ON s.uid_peserta = k.uid WHERE s.deleted_at IS NOT NULL AND s.template IS NOT NULL ORDER BY k.idg, s.template LIMIT 1"}
+  },
+  {
+    "name": "sertifikat peserta: koordinator tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/peserta/XXXXXX/1"
+  },
+  {
+    "name": "sertifikat list_peserta",
+    "path": "/api/migrasi/admin/sertifikat/list_peserta"
+  },
+  {
+    "name": "sertifikat list_pelajaran",
+    "path": "/api/migrasi/admin/sertifikat/list_pelajaran"
+  },
+  {
+    "name": "sertifikat store alur 1: semua peserta belum punya",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "vars": {"idg1,template1": "SELECT k.idg, t.id FROM guru_koordinasi k JOIN template_sertifikat t LEFT JOIN sertifikat s ON s.uid_peserta = k.uid AND s.template = t.id GROUP BY k.idg, t.id HAVING COUNT(s.id) = 0 ORDER BY COUNT(*) DESC, k.idg, t.id LIMIT 1", "idg2,template2": "SELECT k.idg, s.template FROM guru_koordinasi k JOIN sertifikat s ON s.uid_peserta = k.uid AND s.deleted_at IS NULL AND s.template IS NOT NULL GROUP BY k.idg, s.template HAVING COUNT(DISTINCT k.uid) < (SELECT COUNT(*) FROM guru_koordinasi g WHERE g.idg = k.idg) ORDER BY COUNT(DISTINCT k.uid) DESC, k.idg, s.template LIMIT 1", "idg3,template3": "SELECT k.idg, s.template FROM guru_koordinasi k JOIN sertifikat s ON s.uid_peserta = k.uid WHERE s.deleted_at IS NOT NULL AND s.template IS NOT NULL ORDER BY k.idg, s.template LIMIT 1", "sertifikat2": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"idg": "${idg1}", "id_template": "${template1}", "id_sertifikat2": "${sertifikat2}"},
+    "keep": true,
+    "differs": {"reason": "Hasilnya sama, tetapi API lama masih menyimpan setelah menjawab. Isi tabelnya dibandingkan di langkah 4", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Berhasil Dibuat"}, "writes": {"sertifikat": 127}}
+  },
+  {
+    "name": "sertifikat store alur 2: sebagian peserta sudah punya",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "json": {"idg": "${idg2}", "id_template": "${template2}", "id_sertifikat2": "${sertifikat2}"},
+    "keep": true,
+    "differs": {"reason": "Hasilnya sama, tetapi API lama masih menyimpan setelah menjawab. Isi tabelnya dibandingkan di langkah 4", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Berhasil Dibuat"}, "writes": {"sertifikat": 128}}
+  },
+  {
+    "name": "sertifikat store alur 3: yang sudah dihapus dibuat lagi",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "form": {"idg": "${idg3}", "id_template": "${template3}", "id_sertifikat2": "${sertifikat2}"},
+    "keep": true,
+    "differs": {"reason": "Hasilnya sama, tetapi API lama masih menyimpan setelah menjawab. Isi tabelnya dibandingkan di langkah 4", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Berhasil Dibuat"}, "writes": {"sertifikat": 131}}
+  },
+  {
+    "name": "sertifikat store alur 4: isi tabel dan daftar sertifikat",
+    "path": "/api/migrasi/admin/sertifikat/list",
+    "ignore": ["data.*.id"],
+    "unordered": ["data"],
+    "tables": {"sertifikat": ["id"]}
+  },
+  {
+    "name": "sertifikat store: semua peserta sudah punya",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "vars": {"idg,template": "SELECT k.idg, s.template FROM guru_koordinasi k JOIN sertifikat s ON s.uid_peserta = k.uid AND s.deleted_at IS NULL AND s.template IS NOT NULL GROUP BY k.idg, s.template HAVING COUNT(DISTINCT k.uid) = (SELECT COUNT(*) FROM guru_koordinasi g WHERE g.idg = k.idg) ORDER BY COUNT(DISTINCT k.uid) DESC, k.idg, s.template LIMIT 1", "sertifikat2": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"idg": "${idg}", "id_template": "${template}", "id_sertifikat2": "${sertifikat2}"}
+  },
+  {
+    "name": "sertifikat store: koordinator tanpa peserta",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "vars": {"template": "SELECT id FROM template_sertifikat ORDER BY id LIMIT 1", "sertifikat2": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"idg": "XXXXXX", "id_template": "${template}", "id_sertifikat2": "${sertifikat2}"}
+  },
+  {
+    "name": "sertifikat store: input kurang",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "form": {"idg": "XXXXXX"}
+  },
+  {
+    "name": "sertifikat store: template tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "vars": {"idg": "SELECT idg FROM guru_koordinasi GROUP BY idg ORDER BY COUNT(*) DESC, idg LIMIT 1", "sertifikat2": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"idg": "${idg}", "id_template": "999999", "id_sertifikat2": "${sertifikat2}"},
+    "differs": {"reason": "API lama menjawab Berhasil padahal tidak satu pun sertifikat dibuat, karena galatnya terjadi setelah respons terkirim", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Gagal Dibuat", "data": {}}}
+  },
+  {
+    "name": "sertifikat store: sertifikat2 tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store",
+    "vars": {"idg,template": "SELECT k.idg, t.id FROM guru_koordinasi k JOIN template_sertifikat t LEFT JOIN sertifikat s ON s.uid_peserta = k.uid AND s.template = t.id GROUP BY k.idg, t.id HAVING COUNT(s.id) = 0 ORDER BY COUNT(*) DESC, k.idg, t.id LIMIT 1"},
+    "form": {"idg": "${idg}", "id_template": "${template}", "id_sertifikat2": "999999"},
+    "differs": {"reason": "API lama menjawab Berhasil padahal tidak satu pun sertifikat dibuat, karena galatnya terjadi setelah respons terkirim", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Gagal Dibuat", "data": {}}}
+  },
+  {
+    "name": "sertifikat edit_sertifikat",
+    "path": "/api/migrasi/admin/sertifikat/edit_sertifikat",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "sertifikat edit_sertifikat: sudah dihapus",
+    "path": "/api/migrasi/admin/sertifikat/edit_sertifikat",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 0 AND updated_at IS NOT NULL ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "sertifikat edit_sertifikat: tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/edit_sertifikat",
+    "query": {"id": "999999"}
+  },
+  {
+    "name": "sertifikat edit_sertifikat: tanpa id",
+    "path": "/api/migrasi/admin/sertifikat/edit_sertifikat",
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "Input id wajib dikirim"}}
+  },
+  {
+    "name": "sertifikat store_update: semua kolom",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store_update",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 ORDER BY id LIMIT 1", "uid": "SELECT uid FROM peserta WHERE statusaktif = 'YES' ORDER BY uid LIMIT 1"},
+    "form": {"id": "${id}", "uid_peserta": "${uid}", "judul": "Judul Uji", "pengajar": "Pengajar Uji", "noujian": "UJI00001", "sertif2": "33", "id_ttd_1": "2", "id_ttd_2": "3", "logo1": "2", "logo2": "3", "background": "4", "status": "0", "updated_at": "2000-01-01 00:00:00", "qr_code": "uji.png"},
+    "tables": {"sertifikat": []}
+  },
+  {
+    "name": "sertifikat store_update: satu kolom kosong, yang lain tidak dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store_update",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 AND judul <> '' ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "judul": ""},
+    "tables": {"sertifikat": []}
+  },
+  {
+    "name": "sertifikat store_update: mengaktifkan yang sudah dihapus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store_update",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 0 ORDER BY id LIMIT 1"},
+    "json": {"id": "${id}"},
+    "tables": {"sertifikat": []}
+  },
+  {
+    "name": "sertifikat store_update: tanpa id",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/store_update",
+    "form": {"judul": "Judul Uji"},
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "ID tidak valid"}}
+  },
+  {
+    "name": "sertifikat delete",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/sertifikat/delete",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"},
+    "tables": {"sertifikat": []}
+  },
+  {
+    "name": "sertifikat delete: id di body",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/sertifikat/delete",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 ORDER BY id DESC LIMIT 1"},
+    "json": {"id": "${id}"},
+    "tables": {"sertifikat": []}
+  },
+  {
+    "name": "sertifikat delete: tanpa id",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/sertifikat/delete",
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "ID tidak valid"}}
+  },
+  {
+    "name": "professionaldocs: disalin",
+    "method": "POST",
+    "path": "/api/migrasi/home/sertifikat/to/professionaldocs",
+    "vars": {"id,uid": "SELECT s.id, s.uid_peserta FROM sertifikat s LEFT JOIN peserta_sertifikat d ON d.sertifikat = s.id WHERE s.status = 1 AND d.id IS NULL ORDER BY s.id LIMIT 1"},
+    "form": {"id": "${id}", "uid_peserta": "${uid}"},
+    "tables": {"peserta_sertifikat": []}
+  },
+  {
+    "name": "professionaldocs: sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/home/sertifikat/to/professionaldocs",
+    "vars": {"id,uid": "SELECT s.id, s.uid_peserta FROM sertifikat s JOIN peserta_sertifikat d ON d.sertifikat = s.id AND d.uid_peserta = s.uid_peserta AND d.judul = s.judul ORDER BY s.id LIMIT 1"},
+    "form": {"id": "${id}", "uid_peserta": "${uid}"}
+  },
+  {
+    "name": "professionaldocs: hanya uid_peserta, sertifikat pertama yang disalin",
+    "method": "POST",
+    "path": "/api/migrasi/home/sertifikat/to/professionaldocs",
+    "vars": {"uid": "SELECT uid_peserta FROM sertifikat WHERE uid_peserta NOT IN (SELECT uid_peserta FROM peserta_sertifikat) GROUP BY uid_peserta ORDER BY COUNT(*) DESC, uid_peserta LIMIT 1"},
+    "json": {"uid_peserta": "${uid}"},
+    "tables": {"peserta_sertifikat": []}
+  },
+  {
+    "name": "professionaldocs: sertifikat milik peserta lain",
+    "method": "POST",
+    "path": "/api/migrasi/home/sertifikat/to/professionaldocs",
+    "vars": {"id": "SELECT id FROM sertifikat WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "uid_peserta": "bukan-pemilik"}
+  },
+  {
+    "name": "professionaldocs: tanpa input",
+    "method": "POST",
+    "path": "/api/migrasi/home/sertifikat/to/professionaldocs",
+    "differs": {"reason": "Tanpa filter, API lama menyalin sertifikat pertama di tabel ke dokumen profesional pemiliknya", "status": 400, "body": {"status": 400, "message": "Input uid_peserta atau id wajib dikirim"}, "writes": {"peserta_sertifikat": 0}}
+  },
+  {
+    "name": "template: daftar",
+    "path": "/api/migrasi/admin/sertifikat/template"
+  },
+  {
+    "name": "template: detail",
+    "path": "/api/migrasi/admin/sertifikat/template/${id}",
+    "vars": {"id": "SELECT id FROM template_sertifikat ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "template: detail dengan action selain edit",
+    "path": "/api/migrasi/admin/sertifikat/template/${id}/lihat",
+    "vars": {"id": "SELECT id FROM template_sertifikat ORDER BY id DESC LIMIT 1"}
+  },
+  {
+    "name": "template: edit",
+    "path": "/api/migrasi/admin/sertifikat/template/${id}/edit",
+    "vars": {"id": "SELECT id FROM template_sertifikat ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "template: tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/template/999999"
+  },
+  {
+    "name": "template: edit yang tidak ada",
+    "path": "/api/migrasi/admin/sertifikat/template/999999/edit"
+  },
+  {
+    "name": "template simpan: baru",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "form": {"judul": "Template Uji", "pengajar": "Pengajar Uji", "ttd_1": "1", "ttd_2": "2", "logo_1": "1", "logo_2": "2", "background": "3", "status": "1"},
+    "tables": {"template_sertifikat": []}
+  },
+  {
+    "name": "template simpan: baru dengan id kosong",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "form": {"id": "", "judul": "Template Uji", "pengajar": "Pengajar Uji", "ttd_1": "1", "ttd_2": "2", "logo_1": "1", "logo_2": "2", "background": "3"},
+    "tables": {"template_sertifikat": []}
+  },
+  {
+    "name": "template simpan: id 0 ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "json": {"id": 0, "judul": "Template Uji", "pengajar": "Pengajar Uji", "ttd_1": 1, "ttd_2": 2, "logo_1": 1, "logo_2": 2, "background": 3, "status": 1},
+    "differs": {"reason": "ID 0 di route tambah, ubah, dan hapus menjawab 400 (CATATAN-QA)", "status": 400, "body": {"status": 400, "message": "ID tidak valid"}, "writes": {"template_sertifikat": 0}}
+  },
+  {
+    "name": "template simpan: ubah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "vars": {"id": "SELECT id FROM template_sertifikat ORDER BY id LIMIT 1"},
+    "json": {"id": "${id}", "judul": "Template Uji", "pengajar": "", "ttd_1": 5},
+    "tables": {"template_sertifikat": []}
+  },
+  {
+    "name": "template simpan: ubah tanpa kolom apa pun",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "vars": {"id": "SELECT id FROM template_sertifikat ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}"}
+  },
+  {
+    "name": "template simpan: judul kosong ditolak database",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "form": {"judul": "", "pengajar": "Pengajar Uji"}
+  },
+  {
+    "name": "template simpan: noujian",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat/template",
+    "form": {"judul": "Template Uji", "pengajar": "Pengajar Uji", "noujian": "UJI00001"},
+    "differs": {"reason": "API lama selalu 500 karena template_sertifikat tidak punya kolom noujian; sekarang noujian diabaikan", "status": 200, "body": {"status": 200, "massage": "Data Sertifikat Berhasil Diinput", "data": 60}, "writes": {"template_sertifikat": 1}}
+  },
+  {
+    "name": "sertifikat2 list2",
+    "path": "/api/migrasi/admin/sertifikat2/list2"
+  },
+  {
+    "name": "sertifikat2 store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat2/store",
+    "form": {"nama": "Sertifikat Uji", "sertif": "uji.png"},
+    "tables": {"sertifikat2": []}
+  },
+  {
+    "name": "sertifikat2 store: tanpa nama",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat2/store",
+    "form": {"sertif": "uji.png"},
+    "tables": {"sertifikat2": []}
+  },
+  {
+    "name": "sertifikat2 store: nama kosong ditolak database",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat2/store",
+    "form": {"nama": "", "sertif": "uji.png"}
+  },
+  {
+    "name": "sertifikat2 edit_sertifikat",
+    "path": "/api/migrasi/admin/sertifikat2/edit_sertifikat",
+    "vars": {"id": "SELECT id FROM sertifikat2 ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "sertifikat2 store_update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat2/store_update",
+    "vars": {"id": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "nama_sertif": "Sertifikat Uji", "sertif": "uji.png"},
+    "tables": {"sertifikat2": []}
+  },
+  {
+    "name": "sertifikat2 store_update: tidak ada yang diubah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/sertifikat2/store_update",
+    "vars": {"id": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}"},
+    "differs": {"reason": "UPDATE tanpa satu pun kolom ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "Tidak ada data yang diubah"}}
+  },
+  {
+    "name": "sertifikat2 delete",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/sertifikat2/delete",
+    "vars": {"id": "SELECT id FROM sertifikat2 WHERE status = 1 ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"},
+    "tables": {"sertifikat2": []}
+  },
+  {
+    "name": "background list",
+    "path": "/api/migrasi/admin/background/list"
+  },
+  {
+    "name": "background store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/background/store_background",
+    "form": {"nama_background": "Background Uji", "background": "uji.png", "status": "0"},
+    "tables": {"background": []}
+  },
+  {
+    "name": "background edit",
+    "path": "/api/migrasi/admin/background/edit_background",
+    "vars": {"id": "SELECT id FROM background ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "background update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/background/update_background",
+    "vars": {"id": "SELECT id FROM background WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "nama_background": "Background Uji", "background": "uji.png", "status": "0"},
+    "tables": {"background": []}
+  },
+  {
+    "name": "background delete",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/background/delete",
+    "vars": {"id": "SELECT id FROM background WHERE status = 1 ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"},
+    "tables": {"background": []}
+  },
+  {
+    "name": "logo list",
+    "path": "/api/migrasi/admin/logo/list"
+  },
+  {
+    "name": "logo listke2",
+    "path": "/api/migrasi/admin/logo/listke2"
+  },
+  {
+    "name": "logo store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/logo/store_logo",
+    "form": {"nama_logo": "Logo “Uji” é – <b> & 'x'", "logo": "uji.png", "status": "0"},
+    "tables": {"logo": [], "logo2": []}
+  },
+  {
+    "name": "logo store: nama kosong ditolak database",
+    "method": "POST",
+    "path": "/api/migrasi/admin/logo/store_logo",
+    "form": {"nama_logo": "", "logo": "uji.png"}
+  },
+  {
+    "name": "logo edit",
+    "path": "/api/migrasi/admin/logo/edit_logo",
+    "vars": {"id": "SELECT id FROM logo ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "logo update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/logo/update_logo",
+    "vars": {"id": "SELECT id FROM logo WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "nama_logo": "Logo Uji", "logo": "uji.png", "status": "0"},
+    "tables": {"logo": [], "logo2": []}
+  },
+  {
+    "name": "logo update: hanya nama, dari JSON",
+    "method": "POST",
+    "path": "/api/migrasi/admin/logo/update_logo",
+    "vars": {"id": "SELECT id FROM logo WHERE status = 1 ORDER BY id DESC LIMIT 1"},
+    "json": {"id": "${id}", "nama_logo": "Logo Uji"},
+    "tables": {"logo": [], "logo2": []}
+  },
+  {
+    "name": "logo update: tanpa id",
+    "method": "POST",
+    "path": "/api/migrasi/admin/logo/update_logo",
+    "form": {"nama_logo": "Logo Uji", "logo": "uji.png"},
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, di API lama 500", "status": 400, "body": {"status": 400, "message": "ID tidak valid"}}
+  },
+  {
+    "name": "logo delete",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/logo/delete",
+    "vars": {"id": "SELECT logo.id FROM logo JOIN logo2 ON logo2.id = logo.id AND logo2.status = 1 WHERE logo.status = 1 ORDER BY logo.id LIMIT 1"},
+    "query": {"id": "${id}"},
+    "tables": {"logo": [], "logo2": []}
+  },
+  {
+    "name": "ttd list",
+    "path": "/api/migrasi/admin/ttd/list"
+  },
+  {
+    "name": "ttd listke2",
+    "path": "/api/migrasi/admin/ttd/listke2"
+  },
+  {
+    "name": "ttd store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/ttd/store_ttd",
+    "form": {"nama_ttd": "Penanda Tangan Uji", "ttd": "uji.png", "jabatan": "Jabatan Uji", "status": "0"},
+    "tables": {"tanda_tangan": [], "tanda_tangan2": []}
+  },
+  {
+    "name": "ttd store: jabatan kosong ditolak database",
+    "method": "POST",
+    "path": "/api/migrasi/admin/ttd/store_ttd",
+    "form": {"nama_ttd": "Penanda Tangan Uji", "ttd": "uji.png", "jabatan": ""}
+  },
+  {
+    "name": "ttd edit",
+    "path": "/api/migrasi/admin/ttd/edit_ttd",
+    "vars": {"id": "SELECT id FROM tanda_tangan ORDER BY id LIMIT 1"},
+    "query": {"id": "${id}"}
+  },
+  {
+    "name": "ttd update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/ttd/update_ttd",
+    "vars": {"id": "SELECT id FROM tanda_tangan WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}", "nama_ttd": "Penanda Tangan Uji", "ttd": "uji.png", "jabatan": "Jabatan Uji", "status": "0"},
+    "tables": {"tanda_tangan": [], "tanda_tangan2": []}
+  },
+  {
+    "name": "ttd delete",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/ttd/delete",
+    "vars": {"id": "SELECT id FROM tanda_tangan WHERE status = 1 ORDER BY id LIMIT 1"},
+    "form": {"id": "${id}"},
+    "tables": {"tanda_tangan": [], "tanda_tangan2": []}
+  }
+]

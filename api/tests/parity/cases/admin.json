@@ -1,0 +1,170 @@
+[
+  {
+    "name": "login berhasil",
+    "method": "POST",
+    "path": "/api/migrasi/admin/login",
+    "vars": {"u,p": "SELECT userg,passg FROM guru WHERE passg<>'' AND userg IN (SELECT userg FROM guru GROUP BY userg HAVING COUNT(*)=1) ORDER BY idg LIMIT 1"},
+    "form": {"username": "${u}", "password": "${p}"},
+    "removed": ["data.passg"]
+  },
+  {
+    "name": "login password salah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/login",
+    "vars": {"u,p": "SELECT userg,passg FROM guru WHERE passg<>'' AND userg IN (SELECT userg FROM guru GROUP BY userg HAVING COUNT(*)=1) ORDER BY idg LIMIT 1"},
+    "form": {"username": "${u}", "password": "salah"}
+  },
+  {
+    "name": "login akun tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/login",
+    "form": {"username": "tidak-ada", "password": "x"}
+  },
+  {
+    "name": "login tanpa input",
+    "method": "POST",
+    "path": "/api/migrasi/admin/login",
+    "differs": {"reason": "Input wajib yang tidak dikirim ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input username wajib dikirim"}}
+  },
+  {
+    "name": "listAdmin halaman 1",
+    "path": "/api/migrasi/admin/listAdmin/1",
+    "removed": ["data.*.passg"]
+  },
+  {
+    "name": "listAdmin halaman terakhir",
+    "path": "/api/migrasi/admin/listAdmin/6",
+    "removed": ["data.*.passg"]
+  },
+  {
+    "name": "detailAdmin koordinator dengan peserta",
+    "path": "/api/migrasi/admin/detailAdmin",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"},
+    "query": {"idg": "${g}", "kelas": "0", "mujian": "0", "institusi": "0", "search": "0"},
+    "removed": ["update.passg"]
+  },
+  {
+    "name": "detailAdmin dengan saringan",
+    "path": "/api/migrasi/admin/detailAdmin",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1", "i,j,l": "SELECT institusi,jenis_ujian,kelas FROM peserta WHERE statusaktif='YES' AND institusi<>'' AND institusi NOT LIKE '%''%' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1,2,3 LIMIT 1"},
+    "query": {"idg": "${g}", "kelas": "${l}", "mujian": "${j}", "institusi": "${i}"},
+    "removed": ["update.passg"]
+  },
+  {
+    "name": "lastCode",
+    "path": "/api/migrasi/admin/lastCode"
+  },
+  {
+    "name": "updateStatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/updateStatus",
+    "vars": {"g": "SELECT idg FROM guru WHERE statusaktif='YES' ORDER BY idg LIMIT 1"},
+    "form": {"idg": "${g}", "status": "NO"},
+    "tables": {"guru": []}
+  },
+  {
+    "name": "StoreAdmin akun baru",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "form": {"submit": "store", "idg": "PDG990", "namag": "Uji O'Parity", "userg": "uji_parity", "passg": "5f4dcc3b5aa765d61d8327deb882cf99", "access": "koordinator"},
+    "tables": {"guru": []}
+  },
+  {
+    "name": "StoreAdmin ubah, username tetap",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "form": {"submit": "update", "idg": "${g}", "namag": "Uji Parity", "userg": "${u}", "passg": "5f4dcc3b5aa765d61d8327deb882cf99", "access": "admin"},
+    "tables": {"guru": []},
+    "differs": {"reason": "Data tersimpan tetapi API lama menjawab gagal; sekarang menjawab berhasil (syarat terima admin butir 4)", "status": 200, "body": {"status": true, "responses": 200}}
+  },
+  {
+    "name": "StoreAdmin ubah username dan password",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "form": {"submit": "update", "idg": "${g}", "namag": "Uji Parity", "userg": "uji_parity", "passg": "5f4dcc3b5aa765d61d8327deb882cf99", "access": "admin"},
+    "tables": {"guru": []}
+  },
+  {
+    "name": "StoreAdmin ganti username tanpa password",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "form": {"submit": "update", "idg": "${g}", "namag": "Uji Parity", "userg": "uji_parity", "passg": "", "access": "admin"},
+    "tables": {"guru": []}
+  },
+  {
+    "name": "StoreAdmin username tetap, password kosong tidak menimpa",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "form": {"submit": "update", "idg": "${g}", "namag": "Uji Parity", "userg": "${u}", "passg": "", "access": "admin"},
+    "tables": {"guru": ["passg"]},
+    "differs": {"reason": "Password kosong tidak menimpa password lama (temuan QA 12)", "status": 200, "body": {"status": true, "responses": 200}}
+  },
+  {
+    "name": "StoreAdmin username sudah dipakai akun lain",
+    "method": "POST",
+    "path": "/api/migrasi/admin/StoreAdmin",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "form": {"submit": "store", "idg": "PDG990", "namag": "Uji Parity", "userg": "${u}", "passg": "5f4dcc3b5aa765d61d8327deb882cf99", "access": "admin"}
+  },
+  {
+    "name": "DeleteAdmin",
+    "path": "/api/migrasi/admin/DeleteAdmin/${g}",
+    "vars": {"g,u": "SELECT g.idg,g.userg FROM guru g ORDER BY g.idg LIMIT 1"},
+    "tables": {"guru": []}
+  },
+  {
+    "name": "Store-guru",
+    "path": "/api/migrasi/admin/Store-guru/${u}/${g}",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1", "u": "SELECT uid FROM peserta WHERE uid NOT IN (SELECT uid FROM guru_koordinasi WHERE uid IS NOT NULL) ORDER BY uid LIMIT 1"},
+    "tables": {"guru_koordinasi": []}
+  },
+  {
+    "name": "Store-guru sudah ada",
+    "path": "/api/migrasi/admin/Store-guru/${u}/${g}",
+    "vars": {"g,u": "SELECT idg,uid FROM guru_koordinasi WHERE uid<>'' ORDER BY idg,uid LIMIT 1"}
+  },
+  {
+    "name": "Del-Detail-Peserta",
+    "path": "/api/migrasi/admin/Del-Detail-Peserta/${u}/${g}",
+    "vars": {"g,u": "SELECT idg,uid FROM guru_koordinasi WHERE uid IN (SELECT uid FROM guru_koordinasi WHERE uid<>'' GROUP BY uid HAVING COUNT(*)=1) ORDER BY idg,uid LIMIT 1"},
+    "tables": {"guru_koordinasi": []}
+  },
+  {
+    "name": "Del-Detail-Peserta peserta dengan dua koordinator",
+    "path": "/api/migrasi/admin/Del-Detail-Peserta/${u}/${g}",
+    "vars": {"g,u": "SELECT idg,uid FROM guru_koordinasi WHERE uid IN (SELECT uid FROM guru_koordinasi WHERE uid<>'' GROUP BY uid HAVING COUNT(DISTINCT idg)>1) ORDER BY uid,idg LIMIT 1"},
+    "differs": {"reason": "API lama mengabaikan idg dan melepas peserta dari semua koordinator (syarat terima admin butir 4)", "status": 204, "writes": {"guru_koordinasi": 1}}
+  },
+  {
+    "name": "filter",
+    "path": "/api/migrasi/admin/filter"
+  },
+  {
+    "name": "koor MateriTopik",
+    "path": "/api/migrasi/home/koor/MateriTopik/${g}",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"}
+  },
+  {
+    "name": "koor SumHasil",
+    "path": "/api/migrasi/home/koor/SumHasil/${g}",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"},
+    "unordered": ["data.*.hasil"]
+  },
+  {
+    "name": "koor vidcon; total_peserta sengaja dihitung, di API lama selalu 0",
+    "path": "/api/migrasi/home/koor/vidcon",
+    "vars": {"g": "SELECT idg FROM vidcon GROUP BY idg ORDER BY COUNT(*) DESC,idg LIMIT 1"},
+    "query": {"idg": "${g}"},
+    "ignore": ["data.*.total_peserta"]
+  },
+  {
+    "name": "koor MateritopikDetail",
+    "path": "/api/migrasi/home/koor/MateritopikDetail/${g}",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"},
+    "unordered": ["data.*.data"]
+  }
+]

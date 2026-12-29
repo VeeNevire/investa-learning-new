@@ -1,0 +1,216 @@
+[
+  {
+    "name": "pembayaranberhasil",
+    "path": "/api/migrasi/langganan/pembayaranberhasil",
+    "vars": {"id": "SELECT id_langganan FROM berita_order WHERE tab_order='selesai' AND id_langganan>0 AND id_price<>5 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}"}
+  },
+  {
+    "name": "pembayaranverifikasi",
+    "path": "/api/migrasi/langganan/pembayaranverifikasi",
+    "vars": {"id": "SELECT id_langganan FROM berita_order WHERE tab_order='pembayaran' AND id_langganan>0 AND id_price<>5 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}"}
+  },
+  {
+    "name": "pembayaranbelum",
+    "path": "/api/migrasi/langganan/pembayaranbelum",
+    "vars": {"id": "SELECT id_langganan FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 AND id_price<>5 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}"}
+  },
+  {
+    "name": "paket_subscribe",
+    "path": "/api/migrasi/langganan/paket_subscribe",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}"}
+  },
+  {
+    "name": "tambah_paket",
+    "path": "/api/migrasi/langganan/tambah_paket",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}", "id_price": "2", "id_berita_paket": "3"},
+    "ignore": ["data"],
+    "tables": {"berita_order": ["invoice"], "berita_order_deal": ["invoice"]}
+  },
+  {
+    "name": "tambah_paket harga tidak ada",
+    "path": "/api/migrasi/langganan/tambah_paket",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}", "id_price": "999"}
+  },
+  {
+    "name": "bukti_bayar",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/bukti_bayar",
+    "vars": {"i": "SELECT invoice FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "bukti_pembayaran": "bukti-uji.jpg"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "bukti_bayar kosong ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/bukti_bayar",
+    "vars": {"i": "SELECT invoice FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "bukti_pembayaran": ""},
+    "ignore": ["message"],
+    "differs": {"reason": "Bukti kosong ditolak dan masa berlaku tidak berubah (temuan QA 9)", "status": 400, "body": {"status": 400}, "writes": {"berita_order": 0}}
+  },
+  {
+    "name": "bukti_bayar invoice tidak dikenal",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/bukti_bayar",
+    "form": {"invoice": "TIDAK-ADA", "bukti_pembayaran": "bukti-uji.jpg"},
+    "differs": {"reason": "Invoice tidak dikenal menjawab 404 (temuan QA 10)", "status": 404, "body": {"status": 404, "message": "Invoice tidak ditemukan"}}
+  },
+  {
+    "name": "beritaprice",
+    "path": "/api/migrasi/langganan/beritaprice"
+  },
+  {
+    "name": "noinvoice",
+    "path": "/api/migrasi/langganan/noinvoice"
+  },
+  {
+    "name": "expireddatalb",
+    "path": "/api/migrasi/langganan/expireddatalb/${id}",
+    "vars": {"id": "SELECT id_langganan FROM berita_order WHERE status_order='approved' AND id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "expireddatalb tidak ada",
+    "path": "/api/migrasi/langganan/expireddatalb/0"
+  },
+  {
+    "name": "expireddataps, order peserta disetujui lewat langkah sebelumnya: 1 setujui",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/settlementberita",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"},
+    "form": {"id_order": "${id}", "id_berita_paket": "3", "id_price": "2", "tab_order": "selesai", "status_order": "approved"},
+    "tables": {"berita_order": []},
+    "keep": true
+  },
+  {
+    "name": "expireddataps, order peserta disetujui lewat langkah sebelumnya: 2 baca",
+    "path": "/api/migrasi/langganan/expireddataps/${id}",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"}
+  },
+  {
+    "name": "buynews",
+    "path": "/api/migrasi/langganan/buynews/${id}",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"}
+  },
+  {
+    "name": "newslb",
+    "path": "/api/migrasi/langganan/newslb/${id}",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "newslb tidak ada",
+    "path": "/api/migrasi/langganan/newslb/0"
+  },
+  {
+    "name": "storeorderberita",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/storeorderberita",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"},
+    "form": {"invoice": "PARITY-1", "id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "id_peserta": "${id}"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "storeorderberita mobile tidak menyimpan",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/storeorderberita",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"},
+    "form": {"invoice": "PARITY-1", "id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "id_peserta": "${id}", "mobile": "1"},
+    "ignore": ["id_peserta"],
+    "differs": {"reason": "API lama selalu 500 karena variabel response tidak ada; niatnya memantulkan input tanpa menyimpan (butir 4)", "status": 200, "body": {"invoice": "PARITY-1", "id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "mobile": "1", "message": "mobile request"}}
+  },
+  {
+    "name": "storeorderberita tanpa invoice",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/storeorderberita",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"},
+    "form": {"id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "id_peserta": "${id}"},
+    "tables": {"berita_order": ["invoice"]}
+  },
+  {
+    "name": "storeorderberita invoice sudah dipakai",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/storeorderberita",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1", "i": "SELECT invoice FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "id_peserta": "${id}"}
+  },
+  {
+    "name": "storeorderberitalb",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/storeorderberitalb",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "form": {"invoice": "PARITY-1", "id_berita_paket": "2", "id_price": "1", "tab_order": "checkout", "status_order": "requested", "total_harga": "10000", "tanggal_order": "2026-01-02", "created_at": "2026-01-03 04:05:06", "updated_at": "2026-01-03 04:05:06", "id_langganan": "${id}"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "infouserlangganan",
+    "path": "/api/migrasi/langganan/infouserlangganan/${id}",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "removed": ["password", "verification"]
+  },
+  {
+    "name": "infouserpeserta1",
+    "path": "/api/migrasi/langganan/infouserpeserta1/${id}",
+    "vars": {"id": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "removed": ["password", "verification"]
+  },
+  {
+    "name": "pembelianberita",
+    "path": "/api/migrasi/langganan/pembelianberita/${id}",
+    "vars": {"id": "SELECT id_peserta FROM berita_order WHERE id_peserta<>'' ORDER BY id_order LIMIT 1"}
+  },
+  {
+    "name": "pembelianberitalb",
+    "path": "/api/migrasi/langganan/pembelianberitalb/${id}",
+    "vars": {"id": "SELECT o.id_langganan FROM berita_order o JOIN berita_order_deal d USING(invoice) WHERE o.id_langganan>0 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "updateorderberita",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/updateorderberita",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"id_order": "${id}", "id_berita_paket": "3", "id_price": "2", "tab_order": "pembayaran", "status_order": "requested", "midtrans": "1"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "updateorderberita sebagian kolom",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/updateorderberita",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"id_order": "${id}", "tab_order": "pembayaran"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "updateorderberita tanpa id_order",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/updateorderberita",
+    "form": {"tab_order": "pembayaran"},
+    "differs": {"reason": "UPDATE tanpa kunci ditolak dengan 400", "status": 400, "body": {"status": 400, "message": "Input id_order wajib dikirim"}}
+  },
+  {
+    "name": "pembayaranberita",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/pembayaranberita",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"id_order": "${id}", "id_berita_paket": "3", "id_price": "2", "tab_order": "pembayaran", "status_order": "requested", "expired": "2027-02-03"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "settlementberita",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/settlementberita",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE tab_order='checkout' AND id_langganan>0 ORDER BY id_order LIMIT 1"},
+    "form": {"id_order": "${id}", "id_berita_paket": "3", "id_price": "2", "tab_order": "pembayaran", "status_order": "requested"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "settlementberita order tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/langganan/settlementberita",
+    "form": {"id_order": "99999999", "id_berita_paket": "3", "id_price": "2", "tab_order": "pembayaran", "status_order": "requested"}
+  }
+]

@@ -5,6 +5,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 test('admin signs in through the backend API with an md5 password', function () {
+    config(['services.investa_api.key' => 'kunci-uji']);
     Http::fake([
         '*/admin/login' => Http::response([
             'count' => 1,
@@ -17,7 +18,8 @@ test('admin signs in through the backend API with an md5 password', function () 
         ->assertSessionHas('admin', ['id' => 'A001', 'name' => 'Admin Investa', 'access' => 'admin']);
 
     Http::assertSent(fn (Request $request) => $request['username'] === 'admin'
-        && $request['password'] === md5('rahasia'));
+        && $request['password'] === md5('rahasia')
+        && $request->hasHeader('X-API-Key', 'kunci-uji'));
 });
 
 test('wrong admin credentials show an error', function () {

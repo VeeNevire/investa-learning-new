@@ -1,0 +1,403 @@
+[
+  {
+    "name": "ListPeserta semua (baris 145 lahir tahun 0091, Date JavaScript membacanya 1991)",
+    "path": "/api/migrasi/admin/peserta/ListPeserta",
+    "setup": ["UPDATE peserta p JOIN (SELECT MAX(uid) m FROM peserta GROUP BY tgl_daftar HAVING COUNT(*)=2) x ON x.m=p.uid SET p.tgl_daftar=p.tgl_daftar+INTERVAL 1 SECOND"],
+    "ignore": ["data.145.tgl_lahir", "dataku.145.tgl_lahir"],
+    "removed": ["data.*.password", "data.*.verification", "dataku.*.password", "dataku.*.verification"]
+  },
+  {
+    "name": "ListPeserta nama 0 berarti semua (baris 145 sama seperti di atas)",
+    "path": "/api/migrasi/admin/peserta/ListPeserta",
+    "setup": ["UPDATE peserta p JOIN (SELECT MAX(uid) m FROM peserta GROUP BY tgl_daftar HAVING COUNT(*)=2) x ON x.m=p.uid SET p.tgl_daftar=p.tgl_daftar+INTERVAL 1 SECOND"],
+    "query": {"page": "2", "nama": "0"},
+    "ignore": ["data.145.tgl_lahir", "dataku.145.tgl_lahir"],
+    "removed": ["data.*.password", "data.*.verification", "dataku.*.password", "dataku.*.verification"]
+  },
+  {
+    "name": "ListPeserta satu nama",
+    "path": "/api/migrasi/admin/peserta/ListPeserta",
+    "vars": {"nama": "SELECT nama FROM peserta WHERE nama REGEXP '^[A-Za-z ]+$' ORDER BY uid LIMIT 1"},
+    "query": {"nama": "${nama}"},
+    "removed": ["data.*.password", "data.*.verification", "dataku.*.password", "dataku.*.verification"]
+  },
+  {
+    "name": "ListPeserta nama berisi kutip",
+    "path": "/api/migrasi/admin/peserta/ListPeserta",
+    "query": {"nama": "x' OR '1'='1"},
+    "differs": {"reason": "SQL injection di API lama: nama digabung ke teks SQL, sehingga request ini mengembalikan semua peserta", "status": 200, "body": {"data": [], "dataku": []}}
+  },
+  {
+    "name": "DetailPeserta ada",
+    "path": "/api/migrasi/admin/peserta/DetailPeserta/${uid}",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "removed": ["data.*.password", "data.*.verification"]
+  },
+  {
+    "name": "DetailPeserta tidak ada",
+    "path": "/api/migrasi/admin/peserta/DetailPeserta/UIDTIDAKADA"
+  },
+  {
+    "name": "UpdatePeserta semua kolom",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peserta/UpdatePeserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}", "nama": "Peserta Uji", "password": "sandi-uji", "kelamin": "W", "institusi": "Kampus Uji", "alamat": "Jalan Uji 1", "email": "uji@example.com", "telepon": "0800000000", "tgl_lahir": "2001-2-3", "foto": "uji.jpg", "kelas": "II", "jenis_ujian": "2", "waktu": "90"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "UpdatePeserta sebagian, kolom lain tidak berubah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peserta/UpdatePeserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE alamat IS NOT NULL ORDER BY uid LIMIT 1"},
+    "json": {"uid": "${uid}", "institusi": "Kampus Uji", "alamat": "", "jenis_ujian": 3, "kolom_asing": "x"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "UpdatePeserta password kosong",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peserta/UpdatePeserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE password IS NOT NULL ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}", "password": ""},
+    "differs": {"reason": "API lama mengosongkan password peserta. DetailPeserta tidak lagi mengirim password, jadi form edit bisa mengirimnya kosong", "status": 400, "body": {"status": 400, "message": "Tidak ada data yang diubah"}, "writes": {"peserta": 0}}
+  },
+  {
+    "name": "UpdatePeserta tanpa uid",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peserta/UpdatePeserta",
+    "form": {"nama": "Peserta Uji"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "DeletePeserta ada",
+    "path": "/api/migrasi/admin/peserta/DeletePeserta/${uid}",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='NO' ORDER BY uid LIMIT 1"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "DeletePeserta tidak ada",
+    "path": "/api/migrasi/admin/peserta/DeletePeserta/UIDTIDAKADA"
+  },
+  {
+    "name": "UpdateStatus NO",
+    "path": "/api/migrasi/admin/peserta/UpdateStatus/NO/${uid}",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "UpdateStatus nilai di luar enum",
+    "path": "/api/migrasi/admin/peserta/UpdateStatus/MUNGKIN/${uid}",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "LogPeserta ada, termasuk end_time NULL",
+    "path": "/api/migrasi/admin/peserta/LogPeserta/${uid}",
+    "vars": {"uid": "SELECT uid FROM waktu GROUP BY uid HAVING SUM(end_time IS NULL) > 0 AND SUM(jam) > 0 ORDER BY uid LIMIT 1"}
+  },
+  {
+    "name": "LogPeserta kosong",
+    "path": "/api/migrasi/admin/peserta/LogPeserta/UIDTIDAKADA"
+  },
+  {
+    "name": "background admin",
+    "path": "/api/migrasi/admin/peserta/background"
+  },
+  {
+    "name": "data peserta aktif",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}"}
+  },
+  {
+    "name": "data peserta nonaktif",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='NO' ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}"}
+  },
+  {
+    "name": "data peserta uid kosong",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta",
+    "form": {"uid": ""}
+  },
+  {
+    "name": "data peserta tanpa uid",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta",
+    "form": {"id": "x"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "updateProfile semua kolom",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}", "userid": "pesertauji", "password": "sandi-uji", "nama": "Peserta Uji", "email": "uji@example.com", "institusi": "Kampus Uji", "profesi": "Penguji", "tgl_lahir": "2001-02-03", "kelamin": "P", "telepon": "0800000000", "alamat": "Jalan Uji 1", "jenis_ujian": "2", "jenis_ujian_temp": "3", "kelas_temp": "II", "foto": "uji.jpg", "statusaktif": "NO", "kelas": "III"},
+    "tables": {"peserta": []}
+  },
+  {
+    "name": "updateProfile password kosong bersama kolom lain",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE password IS NOT NULL ORDER BY uid LIMIT 1"},
+    "form": {"uid": "${uid}", "password": "", "profesi": "Penguji"},
+    "differs": {"reason": "API lama mengosongkan password, sehingga peserta tidak bisa login. Sekarang password lama tetap, kolom lain tersimpan", "status": 200, "body": {"status": true, "response": 200}, "writes": {"peserta": 1}}
+  },
+  {
+    "name": "updateProfile tanpa uid",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta",
+    "form": {"profesi": "Penguji"},
+    "differs": {"reason": "API lama menimpa SEMUA peserta karena where({}) tidak menyaring apa pun", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}, "writes": {"peserta": 0}}
+  },
+  {
+    "name": "updateProfile uid bukan teks",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta",
+    "json": {"uid": 0, "profesi": "Penguji"},
+    "differs": {"reason": "API lama menimpa SEMUA peserta karena MySQL menganggap uid = 0 cocok dengan teks apa pun. Sekarang uid selalu dibandingkan sebagai teks", "status": 200, "body": {"status": true, "response": 200}, "writes": {"peserta": 0}}
+  },
+  {
+    "name": "profile tanpa password",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/profile",
+    "vars": {"uid": "SELECT c.uid_peserta FROM peserta_professional_card c JOIN peserta p ON p.uid=c.uid_peserta WHERE p.statusaktif='YES' AND c.password IS NULL ORDER BY c.id LIMIT 1"},
+    "form": {"uid": "${uid}"}
+  },
+  {
+    "name": "profile password benar membuka CV dan sertifikat",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/profile",
+    "vars": {"uid,sandi": "SELECT c.uid_peserta, c.password FROM peserta_professional_card c JOIN peserta p ON p.uid=c.uid_peserta WHERE p.statusaktif='YES' AND c.password IS NOT NULL ORDER BY (SELECT COUNT(*) FROM peserta_sertifikat s WHERE s.uid_peserta=c.uid_peserta) DESC, c.id LIMIT 1"},
+    "form": {"uid": "${uid}", "password": "${sandi}"}
+  },
+  {
+    "name": "profile password salah",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/profile",
+    "vars": {"uid": "SELECT c.uid_peserta FROM peserta_professional_card c JOIN peserta p ON p.uid=c.uid_peserta WHERE p.statusaktif='YES' AND c.password IS NOT NULL ORDER BY c.id LIMIT 1"},
+    "form": {"uid": "${uid}", "password": "bukan-sandinya"}
+  },
+  {
+    "name": "profile peserta tanpa kartu",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/profile",
+    "form": {"uid": "UIDTIDAKADA", "password": "x"}
+  },
+  {
+    "name": "profile tanpa uid",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/profile",
+    "form": {"password": "x"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "card dengan password",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card WHERE password IS NOT NULL ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "card tanpa password",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card WHERE password IS NULL ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "card belum ada",
+    "path": "/api/migrasi/home/peserta/card",
+    "query": {"uid_peserta": "UIDTIDAKADA"}
+  },
+  {
+    "name": "card tanpa uid_peserta",
+    "path": "/api/migrasi/home/peserta/card",
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid_peserta wajib dikirim"}}
+  },
+  {
+    "name": "simpan card baru",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid FROM peserta p WHERE NOT EXISTS (SELECT 1 FROM peserta_professional_card c WHERE c.uid_peserta=p.uid) ORDER BY uid LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "qr_position": "3", "background": "2", "password": "sandi-uji"},
+    "removed": ["data.password"],
+    "tables": {"peserta_professional_card": []}
+  },
+  {
+    "name": "simpan card yang sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card ORDER BY id LIMIT 1"},
+    "json": {"uid_peserta": "${uid}", "qr_position": "1", "background": 4},
+    "tables": {"peserta_professional_card": []}
+  },
+  {
+    "name": "ubah card, hanya password kosong: tidak menghapus password",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card WHERE password IS NOT NULL ORDER BY id LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "password": ""},
+    "differs": {"reason": "Password kosong berarti tidak diubah (temuan QA 12). Akibatnya password kartu tidak bisa dihapus lagi", "status": 400, "body": {"status": 400, "message": "Tidak ada data yang diubah"}, "writes": {"peserta_professional_card": 0}}
+  },
+  {
+    "name": "ubah card tanpa kolom",
+    "method": "PATCH",
+    "path": "/api/migrasi/home/peserta/card",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card ORDER BY id LIMIT 1"},
+    "form": {"uid_peserta": "${uid}"},
+    "differs": {"reason": "Update tanpa kolom sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Tidak ada data yang diubah"}}
+  },
+  {
+    "name": "simpan card uid_peserta kosong",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/card",
+    "form": {"uid_peserta": "", "background": "2"},
+    "differs": {"reason": "Input wajib yang kosong sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid peserta wajib dikirim"}}
+  },
+  {
+    "name": "generate card, file latar tidak ada di server uji",
+    "path": "/api/migrasi/home/peserta/card/generate",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_professional_card ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "generate card peserta tanpa kartu",
+    "path": "/api/migrasi/home/peserta/card/generate",
+    "query": {"uid_peserta": "UIDTIDAKADA"},
+    "differs": {"reason": "API lama 500 karena membaca kartu yang tidak ada", "status": 404, "body": {"status": 404, "message": "Peserta belum punya kartu"}}
+  },
+  {
+    "name": "generate card tanpa uid_peserta",
+    "path": "/api/migrasi/home/peserta/card/generate",
+    "differs": {"reason": "API lama memakai UID satu peserta tetap, jadi kartu orang lain yang tercetak", "status": 400, "body": {"status": 400, "message": "Input uid_peserta wajib dikirim"}}
+  },
+  {
+    "name": "background peserta",
+    "path": "/api/migrasi/home/peserta/background",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_card_background WHERE uid_peserta IS NOT NULL ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "background tanpa uid_peserta",
+    "path": "/api/migrasi/home/peserta/background",
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid_peserta wajib dikirim"}}
+  },
+  {
+    "name": "tambah background peserta",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/background",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "instansi": "Kampus Uji", "image": "uji-1.jpg"},
+    "tables": {"peserta_card_background": []}
+  },
+  {
+    "name": "background umum 1 tambah tanpa uid_peserta",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/background",
+    "form": {"instansi": "Umum", "image": "uji-2.jpg"},
+    "tables": {"peserta_card_background": []},
+    "keep": true
+  },
+  {
+    "name": "background umum 2 ikut terlihat oleh semua peserta",
+    "path": "/api/migrasi/home/peserta/background",
+    "query": {"uid_peserta": "UIDTIDAKADA"}
+  },
+  {
+    "name": "cv ada",
+    "path": "/api/migrasi/home/peserta/cv/${uid}",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_cv ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "cv belum ada",
+    "path": "/api/migrasi/home/peserta/cv/UIDTIDAKADA"
+  },
+  {
+    "name": "simpan cv baru",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/cv",
+    "vars": {"uid": "SELECT uid FROM peserta p WHERE NOT EXISTS (SELECT 1 FROM peserta_cv c WHERE c.uid_peserta=p.uid) ORDER BY uid LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "image": "cv-uji.pdf"},
+    "tables": {"peserta_cv": []}
+  },
+  {
+    "name": "simpan cv yang sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/cv",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_cv ORDER BY id LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "image": "cv-uji.pdf"},
+    "tables": {"peserta_cv": []}
+  },
+  {
+    "name": "simpan cv tanpa uid_peserta",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/cv",
+    "form": {"image": "cv-uji.pdf"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang 400, dulu 500", "status": 400, "body": {"status": 400, "message": "Input uid_peserta wajib dikirim"}}
+  },
+  {
+    "name": "sertifikat satu peserta",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_sertifikat GROUP BY uid_peserta ORDER BY COUNT(*) DESC, uid_peserta LIMIT 1"},
+    "query": {"uid_peserta": "${uid}"}
+  },
+  {
+    "name": "sertifikat dengan id berbentuk objek",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"uid,id": "SELECT uid_peserta, id FROM peserta_sertifikat ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}", "id": "${id}"}
+  },
+  {
+    "name": "sertifikat id tidak ada",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "query": {"id": "99999999"}
+  },
+  {
+    "name": "sertifikat id kosong tetap daftar",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"uid": "SELECT uid_peserta FROM peserta_sertifikat ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "${uid}", "id": ""}
+  },
+  {
+    "name": "sertifikat tanpa saringan",
+    "path": "/api/migrasi/home/peserta/sertifikat"
+  },
+  {
+    "name": "tambah sertifikat",
+    "method": "POST",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"uid": "SELECT uid FROM peserta WHERE statusaktif='YES' ORDER BY uid LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "acara": "Acara Uji", "judul": "Judul Uji", "sertifikat": "uji.pdf"},
+    "tables": {"peserta_sertifikat": []}
+  },
+  {
+    "name": "hapus sertifikat uid dan id",
+    "method": "DELETE",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"uid,id": "SELECT uid_peserta, id FROM peserta_sertifikat ORDER BY id LIMIT 1"},
+    "form": {"uid_peserta": "${uid}", "id": "${id}"},
+    "tables": {"peserta_sertifikat": []}
+  },
+  {
+    "name": "hapus sertifikat id milik peserta lain",
+    "method": "DELETE",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "vars": {"id": "SELECT id FROM peserta_sertifikat ORDER BY id LIMIT 1"},
+    "query": {"uid_peserta": "UIDTIDAKADA", "id": "${id}"}
+  },
+  {
+    "name": "hapus sertifikat tanpa saringan",
+    "method": "DELETE",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "differs": {"reason": "API lama menghapus SEMUA sertifikat karena where({}) tidak menyaring apa pun", "status": 400, "body": {"status": 400, "message": "Input uid_peserta atau id wajib dikirim"}, "writes": {"peserta_sertifikat": 0}}
+  },
+  {
+    "name": "hapus sertifikat uid_peserta false",
+    "method": "DELETE",
+    "path": "/api/migrasi/home/peserta/sertifikat",
+    "json": {"uid_peserta": false},
+    "differs": {"reason": "API lama menghapus SEMUA sertifikat karena MySQL menganggap uid_peserta = false cocok dengan teks apa pun", "status": 200, "body": {"status": true, "response": 200, "data": 0}, "writes": {"peserta_sertifikat": 0}}
+  }
+]

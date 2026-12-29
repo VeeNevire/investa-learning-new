@@ -1,0 +1,127 @@
+[
+  {
+    "name": "TampilJadwal",
+    "path": "/api/migrasi/admin/vidcon/TampilJadwal"
+  },
+  {
+    "name": "Get_Guru",
+    "path": "/api/migrasi/admin/vidcon/Get_Guru",
+    "removed": ["data.*.passg"]
+  },
+  {
+    "name": "Get_kelas",
+    "path": "/api/migrasi/admin/vidcon/Get_kelas"
+  },
+  {
+    "name": "Get_jenis_ujian",
+    "path": "/api/migrasi/admin/vidcon/Get_jenis_ujian"
+  },
+  {
+    "name": "store_vidcon",
+    "method": "POST",
+    "path": "/api/migrasi/admin/vidcon/store_vidcon",
+    "form": {"idg": "IDG001", "kelas": "1", "jenis_ujian": "1", "jadwal": "2026-01-02 15:04:00", "title": "Jadwal O'uji", "code": "abc123"},
+    "tables": {"vidcon": []}
+  },
+  {
+    "name": "list_peserta (baris 2288 lahir tahun 0091, Date JavaScript membacanya 1991)",
+    "path": "/api/migrasi/admin/vidcon/list_peserta",
+    "query": {"id": "2"},
+    "ignore": ["peserta.2288.tgl_lahir"],
+    "removed": ["data.*.password", "peserta.*.password", "data.*.verification", "peserta.*.verification"]
+  },
+  {
+    "name": "list_peserta vidcon tanpa peserta (baris 2289 sama seperti di atas)",
+    "path": "/api/migrasi/admin/vidcon/list_peserta",
+    "query": {"id": "999"},
+    "ignore": ["peserta.2289.tgl_lahir"],
+    "removed": ["peserta.*.password", "peserta.*.verification"]
+  },
+  {
+    "name": "add_peserta",
+    "path": "/api/migrasi/admin/vidcon/add_peserta",
+    "vars": {"u": "SELECT uid FROM peserta WHERE uid NOT IN (SELECT uid FROM vidcon_submit WHERE uid IS NOT NULL) ORDER BY uid LIMIT 1"},
+    "query": {"id_vidcon": "2", "uid": "${u}"},
+    "tables": {"vidcon_submit": []}
+  },
+  {
+    "name": "remove_peserta",
+    "path": "/api/migrasi/admin/vidcon/remove_peserta",
+    "vars": {"i,u": "SELECT id_vidcon,uid FROM vidcon_submit ORDER BY id_vidcon_submit LIMIT 1"},
+    "query": {"id_vidcon": "${i}", "uid": "${u}"},
+    "tables": {"vidcon_submit": []}
+  },
+  {
+    "name": "del_vidcon",
+    "path": "/api/migrasi/admin/vidcon/del_vidcon",
+    "query": {"id_vidcon": "2"},
+    "tables": {"vidcon": [], "vidcon_submit": []}
+  },
+  {
+    "name": "del_vidcon tanpa id ditolak",
+    "path": "/api/migrasi/admin/vidcon/del_vidcon",
+    "ignore": ["message"],
+    "differs": {"reason": "DELETE tanpa kunci ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400}}
+  },
+  {
+    "name": "edit_vidcon jadwal sore",
+    "path": "/api/migrasi/admin/vidcon/edit_vidcon",
+    "query": {"id_vidcon": "8"}
+  },
+  {
+    "name": "edit_vidcon jadwal tengah malam",
+    "path": "/api/migrasi/admin/vidcon/edit_vidcon",
+    "query": {"id_vidcon": "1"}
+  },
+  {
+    "name": "update_vidcon",
+    "method": "POST",
+    "path": "/api/migrasi/admin/vidcon/update_vidcon",
+    "form": {"idg": "IDG001", "kelas": "1", "jenis_ujian": "1", "jadwal": "2026-01-02 15:04:00", "title": "Jadwal O'uji", "code": "abc123", "id_vidcon": "2"},
+    "tables": {"vidcon": []}
+  },
+  {
+    "name": "live daftar",
+    "path": "/api/migrasi/live",
+    "unordered": ["data"]
+  },
+  {
+    "name": "live daftar dengan pencarian dan batas",
+    "path": "/api/migrasi/live",
+    "setup": ["UPDATE youtube SET finish=finish+INTERVAL id_youtube SECOND"],
+    "vars": {"n": "SELECT LEFT(nama,5) FROM youtube WHERE nama REGEXP '^[A-Za-z]{5}' GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"search": "${n}", "limit": "5", "status": "Aktif"}
+  },
+  {
+    "name": "live halaman 1",
+    "path": "/api/migrasi/live",
+    "query": {"page": "1"},
+    "ignore": ["data"],
+    "differs": {"reason": "Fungsi .page tidak ada di API lama sehingga selalu 500; Go memakai OFFSET (page-1)*limit", "status": 200, "body": {"status": true, "response": 200}}
+  },
+  {
+    "name": "live/now sedang tayang",
+    "path": "/api/migrasi/live/now",
+    "setup": ["UPDATE youtube SET start=(UTC_TIMESTAMP()+INTERVAL 7 HOUR)-INTERVAL 1 HOUR, finish=(UTC_TIMESTAMP()+INTERVAL 7 HOUR)+INTERVAL 5 HOUR WHERE id_youtube=(SELECT i FROM (SELECT MAX(id_youtube) i FROM youtube) x)", "UPDATE youtube SET start=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))+INTERVAL 40 DAY+INTERVAL 545 MINUTE, finish=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))+INTERVAL 40 DAY+INTERVAL 900 MINUTE WHERE id_youtube IN (SELECT i FROM (SELECT MIN(id_youtube) i FROM youtube) x)"]
+  },
+  {
+    "name": "live/now tidak ada yang tayang",
+    "path": "/api/migrasi/live/now"
+  },
+  {
+    "name": "live/recent halaman 1",
+    "path": "/api/migrasi/live/recent",
+    "setup": ["UPDATE youtube SET finish=finish+INTERVAL id_youtube SECOND"]
+  },
+  {
+    "name": "live/recent halaman 3 dengan batas",
+    "path": "/api/migrasi/live/recent",
+    "setup": ["UPDATE youtube SET finish=finish+INTERVAL id_youtube SECOND"],
+    "query": {"page": "3", "limit": "7"}
+  },
+  {
+    "name": "live/scheduled",
+    "path": "/api/migrasi/live/scheduled",
+    "setup": ["UPDATE youtube SET start=(UTC_TIMESTAMP()+INTERVAL 7 HOUR)-INTERVAL 1 HOUR, finish=(UTC_TIMESTAMP()+INTERVAL 7 HOUR)+INTERVAL 5 HOUR WHERE id_youtube=(SELECT i FROM (SELECT MAX(id_youtube) i FROM youtube) x)", "UPDATE youtube SET start=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))+INTERVAL 40 DAY+INTERVAL 545 MINUTE, finish=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))+INTERVAL 40 DAY+INTERVAL 900 MINUTE WHERE id_youtube IN (SELECT i FROM (SELECT MIN(id_youtube) i FROM youtube) x)"]
+  }
+]

@@ -30,6 +30,8 @@ return [
 
     'investa_api' => [
         'url' => env('INVESTA_API_URL', 'http://127.0.0.1:3333/api/migrasi/'),
+        // Sent as X-API-Key. The Go backend requires it, the old one ignores it.
+        'key' => (string) env('INVESTA_API_KEY', ''),
         'timeout' => (int) env('INVESTA_API_TIMEOUT', 10),
         // Images and files uploaded through the old site live on its server.
         'asset_url' => env('INVESTA_ASSET_URL', 'https://investaprima.com/public/'),

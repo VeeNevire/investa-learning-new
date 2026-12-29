@@ -1,0 +1,478 @@
+[
+  {
+    "name": "BeritaTampil",
+    "path": "/api/migrasi/admin/berita/BeritaTampil"
+  },
+  {
+    "name": "BeritaView",
+    "path": "/api/migrasi/admin/berita/BeritaView/${id}",
+    "vars": {"id": "SELECT id_berita FROM berita WHERE category_id IN (1,2,3) AND total_akses>0 ORDER BY id_berita DESC LIMIT 1"}
+  },
+  {
+    "name": "BeritaView tidak ada",
+    "path": "/api/migrasi/admin/berita/BeritaView/0"
+  },
+  {
+    "name": "Category",
+    "path": "/api/migrasi/admin/berita/Category"
+  },
+  {
+    "name": "TambahAkses",
+    "path": "/api/migrasi/admin/berita/TambahAkses/${id}",
+    "vars": {"id": "SELECT id_berita FROM berita WHERE category_id IN (1,2,3) AND total_akses>0 ORDER BY id_berita DESC LIMIT 1"}
+  },
+  {
+    "name": "TambahAkses total_akses NULL menjadi 0",
+    "path": "/api/migrasi/admin/berita/TambahAkses/${id}",
+    "setup": ["UPDATE berita SET total_akses=NULL WHERE total_akses>0 AND category_id=1 ORDER BY id_berita DESC LIMIT 1"],
+    "vars": {"id": "SELECT id_berita FROM berita WHERE total_akses IS NULL AND category_id=1 ORDER BY id_berita DESC LIMIT 1"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "pelanggan",
+    "path": "/api/migrasi/admin/berita/pelanggan",
+    "removed": ["data.*.password", "data.*.verification"]
+  },
+  {
+    "name": "pembelianberita1",
+    "path": "/api/migrasi/admin/berita/pembelianberita1"
+  },
+  {
+    "name": "pembelianberita2",
+    "path": "/api/migrasi/admin/berita/pembelianberita2"
+  },
+  {
+    "name": "pembayaranberhasil",
+    "path": "/api/migrasi/admin/berita/pembayaranberhasil"
+  },
+  {
+    "name": "pembayaranverifikasi",
+    "path": "/api/migrasi/admin/berita/pembayaranverifikasi"
+  },
+  {
+    "name": "pembayaranbelum",
+    "path": "/api/migrasi/admin/berita/pembayaranbelum"
+  },
+  {
+    "name": "edit_transaksi1",
+    "path": "/api/migrasi/admin/berita/edit_transaksi1/${id}",
+    "vars": {"id": "SELECT id_order FROM berita_order WHERE id_peserta<>'' ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "edit_transaksi2",
+    "path": "/api/migrasi/admin/berita/edit_transaksi2/${id}",
+    "vars": {"id": "SELECT id_order FROM berita_order JOIN langganan_berita USING(id_langganan) ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "edit_transaksi2 tidak ada",
+    "path": "/api/migrasi/admin/berita/edit_transaksi2/0"
+  },
+  {
+    "name": "edit_transaksi",
+    "path": "/api/migrasi/admin/berita/edit_transaksi",
+    "vars": {"i": "SELECT o.invoice FROM berita_order o JOIN berita_price p USING(id_price) WHERE o.tab_order='checkout' AND o.id_langganan>0 AND o.id_price<>5 AND o.id_berita_paket=p.id_berita_paket ORDER BY o.id_order LIMIT 1"},
+    "query": {"invoice": "${i}"}
+  },
+  {
+    "name": "Update_transaksi menyetujui order",
+    "path": "/api/migrasi/admin/berita/Update_transaksi",
+    "vars": {"i": "SELECT o.invoice FROM berita_order o JOIN berita_price p USING(id_price) WHERE o.tab_order='checkout' AND o.id_langganan>0 AND o.id_price<>5 AND o.id_berita_paket=p.id_berita_paket ORDER BY o.id_order LIMIT 1"},
+    "query": {"invoice": "${i}"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "Update_transaksi invoice tidak ada",
+    "path": "/api/migrasi/admin/berita/Update_transaksi",
+    "query": {"invoice": "TIDAK-ADA"},
+    "differs": {"reason": "Invoice tidak dikenal menjawab 404 (temuan QA 10), bukan 500", "status": 404, "body": {"status": 404, "message": "Invoice tidak ditemukan"}}
+  },
+  {
+    "name": "paket_berita",
+    "path": "/api/migrasi/admin/berita/paket_berita"
+  },
+  {
+    "name": "get_paket",
+    "path": "/api/migrasi/admin/berita/get_paket"
+  },
+  {
+    "name": "store_paket baru",
+    "path": "/api/migrasi/admin/berita/store_paket",
+    "query": {"nama_paket": "Paket Uji", "duration": "2", "type": "bulan", "price": "15000", "kategori": "berbayar"},
+    "tables": {"berita_paket": [], "berita_price": []}
+  },
+  {
+    "name": "store_paket harga baru untuk paket yang ada",
+    "path": "/api/migrasi/admin/berita/store_paket",
+    "query": {"nama_paket": "2", "duration": "2", "type": "minggu", "price": "15000", "kategori": "berbayar"},
+    "tables": {"berita_price": []}
+  },
+  {
+    "name": "store_paket tanpa harga ditolak",
+    "path": "/api/migrasi/admin/berita/store_paket",
+    "query": {"nama_paket": "Paket Uji", "duration": "2", "type": "bulan", "price": "", "kategori": "berbayar"},
+    "ignore": ["message"],
+    "differs": {"reason": "Paket tanpa harga ditolak sebelum menulis (temuan QA 11)", "status": 400, "body": {"status": 400}, "writes": {"berita_paket": 0, "berita_price": 0}}
+  },
+  {
+    "name": "get_kategori",
+    "path": "/api/migrasi/admin/berita/get_kategori",
+    "query": {"id_berita_paket": "2"}
+  },
+  {
+    "name": "get_kategori tidak ada",
+    "path": "/api/migrasi/admin/berita/get_kategori",
+    "query": {"id_berita_paket": "999"}
+  },
+  {
+    "name": "edit_paket",
+    "path": "/api/migrasi/admin/berita/edit_paket",
+    "query": {"id_price": "2", "id_berita_paket": "3"}
+  },
+  {
+    "name": "update_paket",
+    "path": "/api/migrasi/admin/berita/update_paket",
+    "query": {"id_price": "2", "id_berita_paket": "3", "nama_paket": "Paket Uji", "kategori": "berbayar", "duration": "4", "type": "bulan", "price": "99000", "aktif": "true"},
+    "tables": {"berita_paket": [], "berita_price": []}
+  },
+  {
+    "name": "bukti_bayar disetujui",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/bukti_bayar",
+    "vars": {"i": "SELECT o.invoice FROM berita_order o JOIN berita_price p USING(id_price) WHERE o.tab_order='checkout' AND o.id_langganan>0 AND o.id_price<>5 AND o.id_berita_paket=p.id_berita_paket ORDER BY o.id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "bukti_pembayaran": "bukti-uji.jpg", "submit": "approved", "start": "2026-01-02", "expired": "2027-01-02"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "bukti_bayar belum disetujui",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/bukti_bayar",
+    "vars": {"i": "SELECT o.invoice FROM berita_order o JOIN berita_price p USING(id_price) WHERE o.tab_order='selesai' AND o.id_langganan>0 AND o.id_price<>5 AND o.id_berita_paket=p.id_berita_paket ORDER BY o.id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "bukti_pembayaran": "bukti-uji.jpg", "submit": "pending", "start": "2026-01-02", "expired": "2027-01-02"},
+    "tables": {"berita_order": []}
+  },
+  {
+    "name": "bukti_bayar kosong ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/bukti_bayar",
+    "vars": {"i": "SELECT o.invoice FROM berita_order o JOIN berita_price p USING(id_price) WHERE o.tab_order='checkout' AND o.id_langganan>0 AND o.id_price<>5 AND o.id_berita_paket=p.id_berita_paket ORDER BY o.id_order LIMIT 1"},
+    "form": {"invoice": "${i}", "bukti_pembayaran": "", "submit": "approved", "start": "2026-01-02", "expired": "2027-01-02"},
+    "differs": {"reason": "Bukti kosong ditolak (temuan QA 9)", "status": 400, "body": {"status": 400, "message": "Input bukti_pembayaran wajib diisi"}, "writes": {"berita_order": 0}}
+  },
+  {
+    "name": "bukti_bayar invoice tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/bukti_bayar",
+    "form": {"invoice": "TIDAK-ADA", "bukti_pembayaran": "x.jpg", "submit": "approved", "start": "2026-01-02", "expired": "2027-01-02"},
+    "differs": {"reason": "Invoice tidak dikenal menjawab 404 (temuan QA 10), bukan 500", "status": 404, "body": {"status": 404, "message": "Invoice tidak ditemukan"}}
+  },
+  {
+    "name": "detail_langganan",
+    "path": "/api/migrasi/admin/berita/detail_langganan",
+    "vars": {"id": "SELECT id_langganan FROM berita_order JOIN langganan_berita USING(id_langganan) GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"id_langganan": "${id}"},
+    "removed": ["data.password", "data.verification"]
+  },
+  {
+    "name": "set_status_aktif",
+    "path": "/api/migrasi/admin/berita/set_status_aktif",
+    "vars": {"id": "SELECT id_berita FROM berita WHERE category_id IN (1,2,3) AND status_aktif='Aktif' ORDER BY id_berita DESC LIMIT 1"},
+    "query": {"id_berita": "${id}", "status_aktif": "Tidak Aktif"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "get_saham",
+    "path": "/api/migrasi/admin/berita/get_saham"
+  },
+  {
+    "name": "store_saham saham; persentase sengaja diisi, di API lama dihitung tetapi tidak disimpan",
+    "path": "/api/migrasi/admin/berita/store_saham",
+    "query": {"kategori": "saham", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1300"},
+    "tables": {"ringkasan_dagang": ["persentase"]}
+  },
+  {
+    "name": "edit_saham saham",
+    "path": "/api/migrasi/admin/berita/edit_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='saham' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "saham", "id_dagang": "${id}"}
+  },
+  {
+    "name": "update_saham saham",
+    "path": "/api/migrasi/admin/berita/update_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='saham' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "saham", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1100", "id_dagang": "${id}"},
+    "tables": {"ringkasan_dagang": []}
+  },
+  {
+    "name": "store_saham komoditas; persentase sengaja diisi, di API lama dihitung tetapi tidak disimpan",
+    "path": "/api/migrasi/admin/berita/store_saham",
+    "query": {"kategori": "komoditas", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1300"},
+    "tables": {"ringkasan_dagang": ["persentase"]}
+  },
+  {
+    "name": "edit_saham komoditas",
+    "path": "/api/migrasi/admin/berita/edit_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='komoditas' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "komoditas", "id_dagang": "${id}"}
+  },
+  {
+    "name": "update_saham komoditas",
+    "path": "/api/migrasi/admin/berita/update_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='komoditas' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "komoditas", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1100", "id_dagang": "${id}"},
+    "tables": {"ringkasan_dagang": []}
+  },
+  {
+    "name": "store_saham currency; persentase sengaja diisi, di API lama dihitung tetapi tidak disimpan",
+    "path": "/api/migrasi/admin/berita/store_saham",
+    "query": {"kategori": "currency", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1300"},
+    "tables": {"ringkasan_dagang": ["persentase"]}
+  },
+  {
+    "name": "edit_saham currency",
+    "path": "/api/migrasi/admin/berita/edit_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='currency' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "currency", "id_dagang": "${id}"}
+  },
+  {
+    "name": "update_saham currency",
+    "path": "/api/migrasi/admin/berita/update_saham",
+    "vars": {"id": "SELECT id_dagang FROM ringkasan_dagang WHERE kategori='currency' ORDER BY 1 LIMIT 1"},
+    "query": {"kategori": "currency", "nama": "UJI", "mulai": "2026-01-02", "selesai": "2026-01-09", "t_1": "1250.5", "t": "1100", "id_dagang": "${id}"},
+    "tables": {"ringkasan_dagang": []}
+  },
+  {
+    "name": "formeditor",
+    "path": "/api/migrasi/admin/berita/formeditor",
+    "removed": ["data.*.password"]
+  },
+  {
+    "name": "store_editor",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/store_editor",
+    "form": {"nama": "Uji", "statusaktif": "true", "username": "uji_parity", "password": "5f4dcc3b5aa765d61d8327deb882cf99"},
+    "tables": {"user_editor": []}
+  },
+  {
+    "name": "store_editor username sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/store_editor",
+    "vars": {"u": "SELECT username FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"nama": "Uji", "statusaktif": "true", "username": "${u}", "password": "5f4dcc3b5aa765d61d8327deb882cf99"}
+  },
+  {
+    "name": "statusaktif editor",
+    "path": "/api/migrasi/admin/berita/statusaktif",
+    "vars": {"id": "SELECT id_editor FROM user_editor WHERE statusaktif='true' ORDER BY 1 LIMIT 1"},
+    "query": {"id_editor": "${id}", "statusaktif": "false"},
+    "tables": {"user_editor": []}
+  },
+  {
+    "name": "edit_editor",
+    "path": "/api/migrasi/admin/berita/edit_editor",
+    "vars": {"id": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "query": {"id_editor": "${id}"},
+    "removed": ["data.password"]
+  },
+  {
+    "name": "update_editor",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/update_editor",
+    "vars": {"id": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"id_editor": "${id}", "nama": "Uji", "statusaktif": "true", "username": "uji_parity", "password": "5f4dcc3b5aa765d61d8327deb882cf99"},
+    "tables": {"user_editor": []}
+  },
+  {
+    "name": "delete_editor",
+    "path": "/api/migrasi/admin/berita/delete_editor",
+    "vars": {"id": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "query": {"id_editor": "${id}"},
+    "tables": {"user_editor": []}
+  },
+  {
+    "name": "berita_editor",
+    "path": "/api/migrasi/admin/berita/berita_editor",
+    "vars": {"id": "SELECT created_by FROM berita JOIN user_editor ON id_editor=created_by GROUP BY 1 ORDER BY COUNT(*),1 LIMIT 1"},
+    "query": {"id_editor": "${id}"}
+  },
+  {
+    "name": "status_editor_berita",
+    "path": "/api/migrasi/admin/berita/status_editor_berita",
+    "vars": {"id": "SELECT id_berita FROM berita WHERE status='Processed' ORDER BY 1 DESC LIMIT 1"},
+    "query": {"id_berita": "${id}", "status": "Approved"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "admin suara",
+    "path": "/api/migrasi/admin/berita/suara",
+    "removed": ["data.*.password"]
+  },
+  {
+    "name": "admin emiten",
+    "path": "/api/migrasi/admin/berita/emiten"
+  },
+  {
+    "name": "admin artikel",
+    "path": "/api/migrasi/admin/berita/artikel"
+  },
+  {
+    "name": "admin bursa",
+    "path": "/api/migrasi/admin/berita/bursa"
+  },
+  {
+    "name": "admin kolom",
+    "path": "/api/migrasi/admin/berita/kolom"
+  },
+  {
+    "name": "list_foto",
+    "path": "/api/migrasi/admin/berita/list_foto/${id}",
+    "vars": {"id": "SELECT id_berita FROM berita JOIN t_images USING(image_no) ORDER BY id_berita DESC LIMIT 1"}
+  },
+  {
+    "name": "foto",
+    "path": "/api/migrasi/admin/berita/foto"
+  },
+  {
+    "name": "editor index",
+    "path": "/api/migrasi/editor/index",
+    "vars": {"id": "SELECT created_by FROM berita JOIN user_editor ON id_editor=created_by GROUP BY 1 ORDER BY COUNT(*),1 LIMIT 1"},
+    "query": {"id_editor": "${id}"}
+  },
+  {
+    "name": "editor store_berita",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_berita",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"created_by": "${ed}", "judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "tanggal": "2026-01-02", "tanggal_manual": "2026-01-03", "foto": "uji.jpg", "image_no": "12", "komentar": "true", "category": "2", "sub_category": "1", "sektor": "1", "free": "true"},
+    "ignore": ["data"],
+    "tables": {"berita": [], "berita_komentar": []},
+    "differs": {"reason": "data berisi id berita baru; di API lama selalu 0 karena id_berita diisi manual (butir 4)", "status": 200, "body": {"status": true, "responses": 200}}
+  },
+  {
+    "name": "editor upload",
+    "path": "/api/migrasi/editor/upload/${id}",
+    "vars": {"id": "SELECT created_by FROM t_images WHERE created_by>0 GROUP BY 1 ORDER BY COUNT(*),1 LIMIT 1"}
+  },
+  {
+    "name": "editor store_image",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_image",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"nama_gambar": "uji.jpg", "image_desc": "uji", "file_size": "12.345", "created_by": "${ed}"},
+    "tables": {"t_images": []}
+  },
+  {
+    "name": "editor hapus_foto",
+    "path": "/api/migrasi/editor/hapus_foto/${id}",
+    "vars": {"id": "SELECT image_no FROM t_images WHERE image_no>0 ORDER BY 1 LIMIT 1"},
+    "tables": {"t_images": []}
+  },
+  {
+    "name": "editor suara",
+    "path": "/api/migrasi/editor/suara",
+    "removed": ["data.*.password"]
+  },
+  {
+    "name": "editor store_suara",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_suara",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"created_by": "${ed}", "judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "foto": "uji.jpg", "image_no": "12", "komentar": "true", "email": "uji@example.com", "no_telp": "0800000000"},
+    "tables": {"berita": [], "user_investor": [], "berita_komentar": []}
+  },
+  {
+    "name": "editor edit_suara",
+    "path": "/api/migrasi/editor/edit_suara/${id}",
+    "vars": {"id,inv": "SELECT id_berita,id_investor FROM berita JOIN user_investor USING(id_investor) WHERE category_id=27 ORDER BY id_berita DESC LIMIT 1"},
+    "removed": ["data.password"]
+  },
+  {
+    "name": "editor update_suara",
+    "method": "POST",
+    "path": "/api/migrasi/editor/update_suara",
+    "vars": {"id,inv": "SELECT id_berita,id_investor FROM berita JOIN user_investor USING(id_investor) WHERE category_id=27 ORDER BY id_berita DESC LIMIT 1"},
+    "form": {"judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "tanggal": "2026-01-02", "tanggal_manual": "2026-01-03", "foto": "uji.jpg", "image_no": "12", "komentar": "true", "id_berita": "${id}", "id_investor": "${inv}", "nama_alias": "Alias Uji", "email": "uji@example.com", "no_telp": "0800000000"},
+    "tables": {"berita": [], "user_investor": [], "berita_alias": []}
+  },
+  {
+    "name": "editor emiten",
+    "path": "/api/migrasi/editor/emiten"
+  },
+  {
+    "name": "editor store_emiten",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_emiten",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"created_by": "${ed}", "judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "tanggal": "2026-01-02", "tanggal_manual": "2026-01-03", "foto": "uji.jpg", "image_no": "12", "komentar": "true"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "editor bursa",
+    "path": "/api/migrasi/editor/bursa"
+  },
+  {
+    "name": "editor store_bursa",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_bursa",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"created_by": "${ed}", "judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "tanggal": "2026-01-02", "tanggal_manual": "2026-01-03", "foto": "uji.jpg", "image_no": "12", "komentar": "true"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "editor kolom",
+    "path": "/api/migrasi/editor/kolom"
+  },
+  {
+    "name": "editor store_kolom",
+    "method": "POST",
+    "path": "/api/migrasi/editor/store_kolom",
+    "vars": {"ed": "SELECT id_editor FROM user_editor ORDER BY id_editor LIMIT 1"},
+    "form": {"created_by": "${ed}", "judul": "Judul O'Uji", "ringkasan": "Ringkasan uji", "lengkap": "<p>Isi uji</p>", "tanggal": "2026-01-02", "tanggal_manual": "2026-01-03", "foto": "uji.jpg", "image_no": "12", "komentar": "true"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "komentar daftar",
+    "path": "/api/migrasi/home/komentar/${id}",
+    "vars": {"id,p": "SELECT id_berita,id FROM komentar WHERE id_parent IS NULL ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "komentar baru",
+    "method": "POST",
+    "path": "/api/migrasi/home/komentar",
+    "vars": {"id,p": "SELECT id_berita,id FROM komentar WHERE id_parent IS NULL ORDER BY id LIMIT 1", "u": "SELECT uid FROM peserta ORDER BY uid LIMIT 1"},
+    "form": {"id_berita": "${id}", "id_user": "${u}", "belongs_to": "peserta", "komentar": "Uji <b>parity</b>"},
+    "tables": {"komentar": []}
+  },
+  {
+    "name": "komentar balasan",
+    "method": "POST",
+    "path": "/api/migrasi/home/komentar",
+    "vars": {"id,p": "SELECT id_berita,id FROM komentar WHERE id_parent IS NULL ORDER BY id LIMIT 1", "u": "SELECT uid FROM peserta ORDER BY uid LIMIT 1"},
+    "form": {"id_parent": "${p}", "id_berita": "${id}", "id_user": "${u}", "belongs_to": "peserta", "komentar": "Balasan uji"},
+    "tables": {"komentar": []}
+  },
+  {
+    "name": "komentar balasan ke induk dari berita lain",
+    "method": "POST",
+    "path": "/api/migrasi/home/komentar",
+    "vars": {"id,p": "SELECT id_berita,id FROM komentar WHERE id_parent IS NULL ORDER BY id LIMIT 1", "lain": "SELECT id_berita FROM berita WHERE id_berita NOT IN (SELECT id_berita FROM komentar) AND id_berita IN (SELECT id_berita FROM berita_komentar WHERE status='true') ORDER BY 1 DESC LIMIT 1"},
+    "form": {"id_parent": "${p}", "id_berita": "${lain}", "id_user": "x", "belongs_to": "peserta", "komentar": "Balasan uji"},
+    "ignore": ["message"],
+    "differs": {"reason": "Balasan ke induk dari berita lain ditolak (temuan QA 18)", "status": 400, "body": {"status": 400}, "writes": {"komentar": 0}}
+  },
+  {
+    "name": "komentar suka",
+    "method": "POST",
+    "path": "/api/migrasi/home/komentar/like",
+    "vars": {"id,p": "SELECT id_berita,id FROM komentar WHERE id_parent IS NULL ORDER BY id LIMIT 1", "u": "SELECT uid FROM peserta ORDER BY uid LIMIT 1"},
+    "form": {"id_user": "${u}", "belongs_to": "peserta", "id_komentar": "${p}", "isLike": "1"},
+    "tables": {"komentar_like": []}
+  },
+  {
+    "name": "komentar batal suka",
+    "method": "POST",
+    "path": "/api/migrasi/home/komentar/like",
+    "vars": {"u,b,p": "SELECT id_user,belongs_to,id_komentar FROM komentar_like WHERE isLike=1 ORDER BY id LIMIT 1"},
+    "form": {"id_user": "${u}", "belongs_to": "${b}", "id_komentar": "${p}", "isLike": "0"},
+    "tables": {"komentar_like": []}
+  }
+]

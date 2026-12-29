@@ -1,0 +1,401 @@
+[
+  {
+    "name": "CekLatihan tryout pernah selesai (view); nomor baru sengaja berbeda, lihat 'nomor berikutnya'",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT u.uid, u.kd_pelajaran, u.kelas, u.jenis_ujian FROM ujian u JOIN soal_ujian s ON s.kd_pelajaran=u.kd_pelajaran AND s.kelas=u.kelas AND s.jenis_ujian=u.jenis_ujian WHERE u.jenis='tryout' AND u.status='SELESAI' AND NOT EXISTS (SELECT 1 FROM ujian a WHERE a.uid=u.uid AND a.kd_pelajaran=u.kd_pelajaran AND a.status='AKTIF') ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"},
+    "ignore": ["noujian"]
+  },
+  {
+    "name": "CekLatihan tryout pernah selesai dan percobaan berikutnya masih berjalan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT b.uid, b.kd_pelajaran, b.kelas, b.jenis_ujian FROM ujian b JOIN ujian a ON a.uid=b.uid AND a.kd_pelajaran=b.kd_pelajaran AND a.kelas=b.kelas AND a.jenis_ujian=b.jenis_ujian AND a.jenis=b.jenis WHERE b.jenis='tryout' AND b.status='AKTIF' AND a.status='SELESAI' ORDER BY b.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"}
+  },
+  {
+    "name": "CekLatihan latihan pernah selesai (view)",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT u.uid, u.kd_pelajaran, u.kelas, u.jenis_ujian FROM ujian u JOIN soal_latihan s ON s.kd_pelajaran=u.kd_pelajaran AND s.kelas=u.kelas AND s.jenis_ujian=u.jenis_ujian WHERE u.jenis='latihan' AND u.status='SELESAI' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan"},
+    "ignore": ["noujian"]
+  },
+  {
+    "name": "CekLatihan latihan yang belum pernah dikerjakan (start)",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"kd,kelas,ju": "SELECT kd_pelajaran, kelas, jenis_ujian FROM soal_latihan GROUP BY 1,2,3 ORDER BY COUNT(*) DESC, 1, 2, 3 LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan"},
+    "ignore": ["noujian"]
+  },
+  {
+    "name": "CekLatihan melanjutkan ujian yang masih berjalan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT u.uid, u.kd_pelajaran, u.kelas, u.jenis_ujian FROM ujian u WHERE u.jenis='latihan' AND u.status='AKTIF' AND NOT EXISTS (SELECT 1 FROM ujian a WHERE a.uid=u.uid AND a.kd_pelajaran=u.kd_pelajaran AND a.status='SELESAI') ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan"}
+  },
+  {
+    "name": "CekLatihan nomor berikutnya",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "TIDAK-ADA", "kelas": "I", "jenis_ujian": "1", "jenis": "tryout"},
+    "differs": {"reason": "API lama mengusulkan U012587. Menurut urutan teks itu lebih kecil dari U12586, sehingga nomor yang sama diusulkan terus ke semua peserta. Go meneruskan format yang ada di data: U + lima angka.", "status": 200, "body": {"status": "start", "jumlahSoal": 0, "jumlahBenar": [], "ujianke": 1, "noujian": "U12587"}}
+  },
+  {
+    "name": "CekLatihan tanda kutip di input tidak mengubah query",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "P'1", "kelas": "I", "jenis_ujian": "1", "jenis": "latihan"},
+    "differs": {"reason": "API lama menggabung input ke teks SQL, sehingga satu tanda kutip merusak query (500) dan bisa dipakai untuk SQL injection", "status": 200, "body": {"status": "start", "jumlahSoal": 0, "jumlahBenar": [], "ujianke": 1, "noujian": "U12587"}}
+  },
+  {
+    "name": "CekLatihan tanpa uid",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "form": {"kd_pelajaran": "P001", "kelas": "I", "jenis_ujian": "1", "jenis": "tryout"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "DataSoalLatihan mulai latihan baru, urutan soal acak",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"kd,kelas,ju": "SELECT kd_pelajaran, kelas, jenis_ujian FROM soal_latihan GROUP BY 1,2,3 ORDER BY COUNT(*) DESC, 1, 2, 3 LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan", "status": "start", "noujian": "U12587", "ujianke": "1"},
+    "unordered": ["$"],
+    "ignore": ["*.id", "*.no"],
+    "tables": {"ujian": [], "ujianhasil": [], "ujian_detail": ["id", "no"]}
+  },
+  {
+    "name": "DataSoalLatihan mulai tryout baru; kunci dan solusi sengaja null selama tryout berjalan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"kd,kelas,ju": "SELECT kd_pelajaran, kelas, jenis_ujian FROM soal_ujian GROUP BY 1,2,3 ORDER BY COUNT(*) DESC, 1, 2, 3 LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout", "status": "start", "noujian": "U12587", "ujianke": "1"},
+    "unordered": ["$"],
+    "ignore": ["*.id", "*.no", "*.kunci", "*.solusi"],
+    "tables": {"ujian": [], "ujianhasil": [], "ujian_detail": ["id", "no"]}
+  },
+  {
+    "name": "DataSoalLatihan mulai lagi pada latihan yang sudah ada tidak menulis apa pun",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n,uid,kd,kelas,ju,ke": "SELECT u.noujian, u.uid, u.kd_pelajaran, u.kelas, u.jenis_ujian, u.ujianke FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='latihan' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan", "status": "start", "noujian": "${n}", "ujianke": "${ke}"}
+  },
+  {
+    "name": "DataSoalLatihan mulai lagi hanya dengan nomor ujian, kunci sengaja null karena tryout berjalan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"status": "start", "noujian": "${n}"},
+    "ignore": ["*.kunci", "*.solusi"]
+  },
+  {
+    "name": "DataSoalLatihan mulai dengan nomor milik peserta lain",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n,kd,kelas,ju": "SELECT u.noujian, u.kd_pelajaran, u.kelas, u.jenis_ujian FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout", "status": "start", "noujian": "${n}", "ujianke": "1"},
+    "differs": {"reason": "API lama memberikan soal milik peserta pertama, lalu keduanya mengisi ujian yang sama", "status": 409, "body": {"status": 409, "message": "Nomor ujian sudah dipakai peserta lain, muat ulang halaman ujian"}}
+  },
+  {
+    "name": "DataSoalLatihan pembahasan tryout yang sudah selesai, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n,uid": "SELECT u.noujian, u.uid FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='SELESAI' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "jenis": "tryout", "status": "view", "noujian": "${n}"}
+  },
+  {
+    "name": "DataSoalLatihan mulai pada tryout yang sudah selesai, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n,uid": "SELECT u.noujian, u.uid FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian JOIN ujianhasil h ON h.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='SELESAI' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "jenis": "tryout", "status": "start", "noujian": "${n}"}
+  },
+  {
+    "name": "DataSoalLatihan view pada tryout yang masih berjalan; kunci dan solusi sengaja null walaupun klien mengaku latihan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"jenis": "latihan", "status": "view", "noujian": "${n}"},
+    "ignore": ["*.kunci", "*.solusi"]
+  },
+  {
+    "name": "DataSoalLatihan view pada latihan yang masih berjalan, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='latihan' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"status": "view", "noujian": "${n}"}
+  },
+  {
+    "name": "DataSoalLatihan nomor yang tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "form": {"status": "view", "noujian": "TIDAKADA"}
+  },
+  {
+    "name": "DataSoalLatihan tanpa noujian",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "form": {"uid": "UID-UJI-1", "status": "view"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input noujian wajib dikirim"}}
+  },
+  {
+    "name": "storejawaban",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/storejawaban",
+    "vars": {"n,s": "SELECT d.noujian, d.kd_soal FROM ujian_detail d JOIN ujian u ON u.noujian=d.noujian WHERE u.status='AKTIF' AND d.jawab IS NULL ORDER BY d.id DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": "B"},
+    "tables": {"ujian_detail": []}
+  },
+  {
+    "name": "storejawaban kosong menghapus jawaban",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/storejawaban",
+    "vars": {"n,s": "SELECT d.noujian, d.kd_soal FROM ujian_detail d JOIN ujian u ON u.noujian=d.noujian WHERE u.status='AKTIF' AND d.jawab='A' ORDER BY d.id DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": ""},
+    "tables": {"ujian_detail": []}
+  },
+  {
+    "name": "storejawaban pada ujian yang sudah selesai ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/storejawaban",
+    "vars": {"n,s": "SELECT d.noujian, d.kd_soal FROM ujian_detail d JOIN ujian u ON u.noujian=d.noujian WHERE u.status='SELESAI' AND d.jawab='A' ORDER BY d.id DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": "C"},
+    "tables": {"ujian_detail": []},
+    "differs": {"reason": "Jawaban dikunci setelah ujian SELESAI (temuan QA 4)", "status": 409, "body": {"status": 409, "message": "Ujian sudah selesai, jawaban tidak bisa diubah"}, "writes": {"ujian_detail": 0}}
+  },
+  {
+    "name": "storejawaban tanpa jawab",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/storejawaban",
+    "form": {"noujian": "U12586", "kd_soal": "S00001"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input jawab wajib dikirim"}}
+  },
+  {
+    "name": "hitungHasil menyelesaikan ujian",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/hitungHasil",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian JOIN soal s ON s.kd_soal=d.kd_soal AND s.kunci=d.jawab WHERE u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "status": "SELESAI"},
+    "tables": {"ujian": [], "ujianhasil": []}
+  },
+  {
+    "name": "hitungHasil dengan status AKTIF hanya memperbarui nilai",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/hitungHasil",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian JOIN soal s ON s.kd_soal=d.kd_soal AND s.kunci=d.jawab WHERE u.status='AKTIF' AND h.nilai=0 ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "status": "AKTIF"},
+    "tables": {"ujianhasil": []}
+  },
+  {
+    "name": "hitungHasil tanpa status",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/hitungHasil",
+    "form": {"noujian": "U12586"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input status wajib dikirim"}}
+  },
+  {
+    "name": "alur tryout 1 cek",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "vars": {"kd,kelas,ju,s,benar": "SELECT t.kd_pelajaran, t.kelas, t.jenis_ujian, s.kd_soal, s.kunci FROM soal_ujian t JOIN soal s ON s.kd_soal=t.kd_soal ORDER BY t.kd_soal_ujian LIMIT 1"},
+    "form": {"uid": "UID-UJI-2", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"},
+    "save": {"n": "noujian"},
+    "ignore": ["noujian"]
+  },
+  {
+    "name": "alur tryout 2 mulai; kunci dan solusi sengaja null",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "form": {"uid": "UID-UJI-2", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout", "status": "start", "noujian": "${n}", "ujianke": "1"},
+    "unordered": ["$"],
+    "ignore": ["*.id", "*.no", "*.noujian", "*.kunci", "*.solusi"],
+    "tables": {"ujian": ["noujian"], "ujianhasil": ["noujian"], "ujian_detail": ["id", "no", "noujian"]},
+    "keep": true
+  },
+  {
+    "name": "alur tryout 3 jawab satu soal dengan benar",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/storejawaban",
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": "${benar}"},
+    "tables": {"ujian": ["noujian"], "ujianhasil": ["noujian"], "ujian_detail": ["id", "no", "noujian"]},
+    "keep": true
+  },
+  {
+    "name": "alur tryout 4 selesai",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/hitungHasil",
+    "form": {"noujian": "${n}", "status": "SELESAI"},
+    "tables": {"ujian": ["noujian"], "ujianhasil": ["noujian"], "ujian_detail": ["id", "no", "noujian"]},
+    "keep": true
+  },
+  {
+    "name": "alur tryout 5 cek lagi menampilkan nilai",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/CekLatihan",
+    "form": {"uid": "UID-UJI-2", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"},
+    "ignore": ["noujian", "dataujian.noujian", "jumlahBenar.noujian"],
+    "keep": true
+  },
+  {
+    "name": "alur tryout 6 pembahasan, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/DataSoalLatihan",
+    "form": {"uid": "UID-UJI-2", "status": "view", "noujian": "${n}"},
+    "unordered": ["$"],
+    "ignore": ["*.no"]
+  },
+  {
+    "name": "list_link",
+    "path": "/api/migrasi/home/latihan/list_link",
+    "vars": {"uid": "SELECT s.uid FROM vidcon_submit s JOIN vidcon v ON v.id_vidcon=s.id_vidcon JOIN guru g ON g.idg=v.idg JOIN m_kelas k ON k.id=v.id_kelas JOIN m_jenis_ujian j ON j.jenis_ujian_id=v.jenis_ujian_id JOIN peserta p ON p.uid=s.uid GROUP BY s.uid ORDER BY COUNT(*) DESC, s.uid LIMIT 1"},
+    "query": {"uid": "${uid}"}
+  },
+  {
+    "name": "list_link peserta tanpa undangan",
+    "path": "/api/migrasi/home/latihan/list_link",
+    "query": {"uid": ""}
+  },
+  {
+    "name": "list_link tanpa uid",
+    "path": "/api/migrasi/home/latihan/list_link",
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "update_vidcon masuk dan keluar",
+    "path": "/api/migrasi/home/latihan/update_vidcon",
+    "vars": {"uid,id,v": "SELECT uid, id_vidcon_submit, id_vidcon FROM vidcon_submit ORDER BY id_vidcon_submit LIMIT 1"},
+    "query": {"uid": "${uid}", "id_vidcon_submit": "${id}", "id_vidcon": "${v}", "masuk": "2026-01-02 03:04:05", "keluar": "2026-01-02 04:05:06"},
+    "tables": {"vidcon_submit": []}
+  },
+  {
+    "name": "update_vidcon hanya masuk",
+    "path": "/api/migrasi/home/latihan/update_vidcon",
+    "vars": {"uid,id,v": "SELECT uid, id_vidcon_submit, id_vidcon FROM vidcon_submit ORDER BY id_vidcon_submit LIMIT 1"},
+    "query": {"uid": "${uid}", "id_vidcon_submit": "${id}", "id_vidcon": "${v}", "masuk": "2026-01-02 03:04:05"},
+    "tables": {"vidcon_submit": []}
+  },
+  {
+    "name": "update_vidcon tanpa masuk dan keluar",
+    "path": "/api/migrasi/home/latihan/update_vidcon",
+    "query": {"uid": "UID-UJI-1", "id_vidcon_submit": "1", "id_vidcon": "1"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang ditolak dengan 400, bukan 500", "status": 400, "body": {"status": 400, "message": "Input masuk atau keluar wajib dikirim"}}
+  },
+  {
+    "name": "mobile CekLatihan latihan pernah selesai (view)",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT uid, kd_pelajaran, kelas, jenis_ujian FROM ujian WHERE jenis='latihan' AND status='SELESAI' ORDER BY noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan"}
+  },
+  {
+    "name": "mobile CekLatihan tryout percobaan ketiga (view)",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT uid, kd_pelajaran, kelas, jenis_ujian FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND ujianke=3 ORDER BY noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"}
+  },
+  {
+    "name": "mobile CekLatihan tryout lebih dari tiga percobaan",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT uid, kd_pelajaran, kelas, jenis_ujian FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND ujianke>3 ORDER BY noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"}
+  },
+  {
+    "name": "mobile CekLatihan tryout satu kali selesai, boleh mulai lagi; nomor baru sengaja berbeda",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "vars": {"uid,kd,kelas,ju": "SELECT u.uid, u.kd_pelajaran, u.kelas, u.jenis_ujian FROM ujian u WHERE u.jenis='tryout' AND u.status='SELESAI' AND u.ujianke=1 AND NOT EXISTS (SELECT 1 FROM ujian a WHERE a.uid=u.uid AND a.kd_pelajaran=u.kd_pelajaran AND a.noujian<>u.noujian) ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "tryout"},
+    "ignore": ["data.noujian"]
+  },
+  {
+    "name": "mobile CekLatihan nomor berikutnya",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "TIDAK-ADA", "kelas": "I", "jenis_ujian": "1", "jenis": "latihan"},
+    "differs": {"reason": "Sama dengan versi web: API lama mengusulkan U012587 terus-menerus", "status": 200, "body": {"response": 200, "data": {"status": "start", "jumlahSoal": 0, "jumlahBenar": [], "ujianke": 1, "noujian": "U12587"}}}
+  },
+  {
+    "name": "mobile CekLatihan tanpa uid",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/CekLatihan",
+    "form": {"kd_pelajaran": "P001", "kelas": "I", "jenis_ujian": "1", "jenis": "tryout"},
+    "differs": {"reason": "Input wajib yang tidak dikirim sekarang bernilai response 400, bukan 500. Status HTTP versi mobile tetap 200.", "status": 200, "body": {"response": 400, "data": [], "message": "Input uid wajib dikirim"}}
+  },
+  {
+    "name": "mobile DataSoalLatihan mulai latihan baru, soal pertama acak",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/DataSoalLatihan",
+    "vars": {"kd,kelas,ju": "SELECT kd_pelajaran, kelas, jenis_ujian FROM soal_latihan GROUP BY 1,2,3 ORDER BY COUNT(*) DESC, 1, 2, 3 LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "kd_pelajaran": "${kd}", "kelas": "${kelas}", "jenis_ujian": "${ju}", "jenis": "latihan", "status": "start", "noujian": "U12587", "ujianke": "1", "pages": "1"},
+    "ignore": ["data.data"],
+    "tables": {"ujian": [], "ujianhasil": [], "ujian_detail": ["id", "no"]}
+  },
+  {
+    "name": "mobile DataSoalLatihan halaman ketiga latihan yang sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/DataSoalLatihan",
+    "vars": {"n,uid": "SELECT u.noujian, u.uid FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='latihan' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "status": "start", "noujian": "${n}", "pages": "3"}
+  },
+  {
+    "name": "mobile DataSoalLatihan tryout berjalan; kunci dan solusi sengaja null",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/DataSoalLatihan",
+    "vars": {"n,uid": "SELECT u.noujian, u.uid FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "${uid}", "status": "start", "noujian": "${n}", "pages": "2"},
+    "ignore": ["data.data.*.kunci", "data.data.*.solusi"]
+  },
+  {
+    "name": "mobile DataSoalLatihan pembahasan tanpa pages, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/DataSoalLatihan",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.jenis='tryout' AND u.status='SELESAI' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"status": "view", "noujian": "${n}"}
+  },
+  {
+    "name": "mobile DataSoalLatihan mulai dengan nomor milik peserta lain",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/DataSoalLatihan",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d ON d.noujian=u.noujian WHERE u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"uid": "UID-UJI-1", "status": "start", "noujian": "${n}", "pages": "1"},
+    "differs": {"reason": "Sama dengan versi web. Status HTTP versi mobile tetap 200, kodenya di response.", "status": 200, "body": {"response": 409, "data": [], "message": "Nomor ujian sudah dipakai peserta lain, muat ulang halaman ujian"}}
+  },
+  {
+    "name": "mobile storejawaban",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/storejawaban",
+    "vars": {"n,s": "SELECT d.noujian, d.kd_soal FROM ujian_detail d JOIN ujian u ON u.noujian=d.noujian WHERE u.status='AKTIF' AND d.jawab IS NULL ORDER BY d.id DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": "D"},
+    "tables": {"ujian_detail": []}
+  },
+  {
+    "name": "mobile hitungHasil",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/hitungHasil",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian JOIN soal s ON s.kd_soal=d.kd_soal AND s.kunci=d.jawab WHERE u.status='AKTIF' ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"noujian": "${n}"},
+    "tables": {"ujian": [], "ujianhasil": []}
+  },
+  {
+    "name": "mobile storejawaban pada ujian yang sudah selesai ditolak",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/mobile/storejawaban",
+    "vars": {"n,s": "SELECT d.noujian, d.kd_soal FROM ujian_detail d JOIN ujian u ON u.noujian=d.noujian WHERE u.status='SELESAI' AND d.jawab='A' ORDER BY d.id DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "kd_soal": "${s}", "jawab": "C"},
+    "differs": {"reason": "Jawaban dikunci setelah ujian SELESAI (temuan QA 4); mobile tetap HTTP 200", "status": 200, "body": {"response": 409, "data": [], "message": "Ujian sudah selesai, jawaban tidak bisa diubah"}, "writes": {"ujian_detail": 0}}
+  },
+  {
+    "name": "hitungHasil pada ujian yang sudah selesai tidak mengubah nilai",
+    "method": "POST",
+    "path": "/api/migrasi/home/latihan/hitungHasil",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujianhasil h ON h.noujian=u.noujian JOIN ujian_detail d ON d.noujian=u.noujian JOIN soal s ON s.kd_soal=d.kd_soal WHERE u.status='SELESAI' AND u.jenis='tryout' GROUP BY u.noujian,h.jumbenar HAVING SUM(IFNULL(s.kunci=d.jawab,0))=h.jumbenar AND h.jumbenar>0 ORDER BY u.noujian DESC LIMIT 1"},
+    "form": {"noujian": "${n}", "status": "SELESAI"}
+  }
+]

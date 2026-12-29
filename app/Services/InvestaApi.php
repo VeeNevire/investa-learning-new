@@ -136,6 +136,7 @@ class InvestaApi
     {
         return Http::baseUrl(config('services.investa_api.url'))
             ->timeout(config('services.investa_api.timeout'))
+            ->withHeader('X-API-Key', config('services.investa_api.key'))
             ->acceptJson()
             ->asForm();
     }

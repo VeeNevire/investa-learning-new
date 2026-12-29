@@ -1,0 +1,224 @@
+[
+  {
+    "name": "HasilUjian peserta dengan tryout terbanyak",
+    "path": "/api/migrasi/report/HasilUjian/${id}",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"}
+  },
+  {
+    "name": "HasilUjian peserta tidak ada",
+    "path": "/api/migrasi/report/HasilUjian/UIDTIDAKADA"
+  },
+  {
+    "name": "HasilUjianMobile halaman 1",
+    "path": "/api/migrasi/report/HasilUjianMobile/${id}/1",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"}
+  },
+  {
+    "name": "HasilUjianMobile halaman 2",
+    "path": "/api/migrasi/report/HasilUjianMobile/${id}/2",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"}
+  },
+  {
+    "name": "AnalisaHasil, satu percobaan per pelajaran",
+    "path": "/api/migrasi/report/AnalisaHasil/${id}",
+    "vars": {"id": "SELECT u.uid FROM ujian u JOIN peserta p ON p.uid=u.uid AND p.jenis_ujian=u.jenis_ujian AND p.kelas=u.kelas WHERE u.jenis='tryout' AND u.noujian>'U11086' AND p.uid NOT IN (SELECT uid FROM ujian WHERE noujian<'U11087' AND jenis='tryout' AND uid IS NOT NULL) GROUP BY u.uid HAVING COUNT(*)=COUNT(DISTINCT u.kd_pelajaran) ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "AnalisaHasil beberapa percobaan; urutan percobaan tidak ditentukan di API lama",
+    "path": "/api/migrasi/report/AnalisaHasil/${id}",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"},
+    "ignore": ["hasilPel.*.ujianke", "hasilPel.*.totalRata2", "hasilPel.*.nilairata2", "hasilPel.*.kodeStatis.*.rata2", "jenis_ujian.rata_rata", "pelajaran"],
+    "unordered": ["hasilPel"]
+  },
+  {
+    "name": "AnalisaHasil peserta dengan dua tryout",
+    "path": "/api/migrasi/report/AnalisaHasil/${id}",
+    "vars": {"id": "SELECT u.uid FROM ujian u JOIN peserta p USING(uid) WHERE u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY u.uid HAVING COUNT(*)=2 ORDER BY u.uid LIMIT 1"}
+  },
+  {
+    "name": "AnalisaRata",
+    "path": "/api/migrasi/report/AnalisaRata/${id}",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"}
+  },
+  {
+    "name": "HasilUjianKoor",
+    "path": "/api/migrasi/report/HasilUjianKoor/${id}",
+    "vars": {"id": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"},
+    "unordered": ["data"]
+  },
+  {
+    "name": "HasilUjianKoor tidak ada",
+    "path": "/api/migrasi/report/HasilUjianKoor/XXXXXX"
+  },
+  {
+    "name": "SiswaAnalis",
+    "path": "/api/migrasi/report/SiswaAnalis/${id}",
+    "vars": {"id": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"}
+  },
+  {
+    "name": "summary_all",
+    "path": "/api/migrasi/report/summary_all/${id}",
+    "vars": {"id": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"}
+  },
+  {
+    "name": "summary_all koordinator tidak ada",
+    "path": "/api/migrasi/report/summary_all/XXXXXX"
+  },
+  {
+    "name": "peserta_summary_all",
+    "path": "/api/migrasi/report/peserta_summary_all/${id}",
+    "vars": {"id": "SELECT uid FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND uid IN (SELECT uid FROM peserta) GROUP BY uid ORDER BY COUNT(*) DESC, uid LIMIT 1"}
+  },
+  {
+    "name": "SummaryPertryout",
+    "path": "/api/migrasi/report/SummaryPertryout",
+    "vars": {"g,k": "SELECT k.idg,u.kd_pelajaran FROM guru_koordinasi k JOIN guru g USING(idg) JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg,u.kd_pelajaran HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg,u.kd_pelajaran LIMIT 1"},
+    "query": {"idg": "${g}", "kd_pelajaran": "${k}"}
+  },
+  {
+    "name": "SummaryPertryout tanpa kd_pelajaran",
+    "path": "/api/migrasi/report/SummaryPertryout",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"},
+    "query": {"idg": "${g}"}
+  },
+  {
+    "name": "Pel_SummaryPertryout",
+    "path": "/api/migrasi/report/Pel_SummaryPertryout/${id}",
+    "vars": {"id": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"}
+  },
+  {
+    "name": "mobile analis jenis-ujian",
+    "path": "/api/migrasi/report/mobile/analis/jenis-ujian",
+    "vars": {"u,j": "SELECT ujian.uid,ujian.jenis_ujian FROM ujian JOIN peserta USING(uid) WHERE ujian.jenis='tryout' AND ujian.status='SELESAI' AND ujian.noujian>'U11086' GROUP BY 1,2 ORDER BY COUNT(*) DESC,1,2 LIMIT 1"},
+    "query": {"uid": "${u}", "jenis": "tryout"}
+  },
+  {
+    "name": "mobile analis jenis-ujian tanpa input",
+    "path": "/api/migrasi/report/mobile/analis/jenis-ujian"
+  },
+  {
+    "name": "mobile analis ujian per topik, nilai per topik sengaja tidak nol",
+    "path": "/api/migrasi/report/mobile/analis/ujian",
+    "vars": {"u,k": "SELECT u.uid,u.kd_pelajaran FROM ujian u JOIN ujianhasil h USING(noujian) JOIN peserta p USING(uid) WHERE u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' AND h.jumbenar>0 GROUP BY u.uid,u.kd_pelajaran HAVING COUNT(*)=COUNT(DISTINCT u.ujianke) ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"uid": "${u}", "jenis": "tryout", "kd_pelajaran": "${k}"},
+    "ignore": ["data.*.table.data.*.3", "data.*.table.data.*.4", "data.*.chart.data.*.values.*.y"]
+  },
+  {
+    "name": "mobile analis ujian pelajaran pertama, latihan",
+    "path": "/api/migrasi/report/mobile/analis/ujian",
+    "vars": {"u": "SELECT u.uid FROM ujian u JOIN ujianhasil h USING(noujian) JOIN peserta p USING(uid) WHERE u.jenis='latihan' AND u.status='SELESAI' AND u.noujian>'U11086' AND h.jumbenar>0 GROUP BY u.uid,u.kd_pelajaran HAVING COUNT(*)=COUNT(DISTINCT u.ujianke) ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"uid": "${u}", "jenis": "latihan"},
+    "ignore": ["data.*.table.data.*.3", "data.*.table.data.*.4", "data.*.chart.data.*.values.*.y"]
+  },
+  {
+    "name": "mobile analis ujian ringkasan semua, satu percobaan per pelajaran",
+    "path": "/api/migrasi/report/mobile/analis/ujian",
+    "vars": {"u": "SELECT u.uid FROM ujian u JOIN peserta p ON p.uid=u.uid AND p.jenis_ujian=u.jenis_ujian AND p.kelas=u.kelas WHERE u.jenis='tryout' AND u.noujian>'U11086' AND p.uid NOT IN (SELECT uid FROM ujian WHERE noujian<'U11087' AND jenis='tryout' AND uid IS NOT NULL) GROUP BY u.uid HAVING COUNT(*)=COUNT(DISTINCT u.kd_pelajaran) ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"uid": "${u}", "jenis": "tryout", "kd_pelajaran": "ALL"}
+  },
+  {
+    "name": "hasil ujian tampil halaman 1, kunci sengaja null selama berjalan",
+    "path": "/api/migrasi/admin/hasil/ujian/tampil/1",
+    "ignore": ["data.*.nilai.*.kunci.kunci"]
+  },
+  {
+    "name": "hasil ujian tampil halaman 1 setelah semua selesai, kunci dikirim",
+    "path": "/api/migrasi/admin/hasil/ujian/tampil/1",
+    "setup": ["UPDATE ujian SET status='SELESAI' WHERE jenis='tryout' AND status='AKTIF' ORDER BY noujian DESC LIMIT 60"]
+  },
+  {
+    "name": "hasil ujian tampil halaman terakhir",
+    "path": "/api/migrasi/admin/hasil/ujian/tampil/${p}",
+    "vars": {"p": "SELECT CEIL(COUNT(*)/30) FROM ujian WHERE jenis='tryout'"}
+  },
+  {
+    "name": "hasil ujian detail: elemen kedua soal (keterangan kolom driver MySQL) sekarang kosong",
+    "path": "/api/migrasi/admin/hasil/ujian/detail/${n}",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d USING(noujian) JOIN peserta p USING(uid) WHERE u.jenis='tryout' AND u.status='SELESAI' AND d.jawab IS NOT NULL ORDER BY u.noujian DESC LIMIT 1"}
+  },
+  {
+    "name": "hasil ujian detail tryout selesai",
+    "path": "/api/migrasi/admin/hasil/ujian/detail/${n}",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d USING(noujian) JOIN peserta p USING(uid) WHERE u.jenis='tryout' AND u.status='SELESAI' AND d.jawab IS NOT NULL ORDER BY u.noujian DESC LIMIT 1"},
+    "ignore": ["soal.1"]
+  },
+  {
+    "name": "hasil ujian detail tryout berjalan, kunci sengaja null",
+    "path": "/api/migrasi/admin/hasil/ujian/detail/${n}",
+    "vars": {"n": "SELECT u.noujian FROM ujian u JOIN ujian_detail d USING(noujian) JOIN peserta p USING(uid) WHERE u.jenis='tryout' AND u.status='AKTIF' AND d.jawab IS NOT NULL ORDER BY u.noujian DESC LIMIT 1"}
+  },
+  {
+    "name": "hasil ujian detail tidak ada",
+    "path": "/api/migrasi/admin/hasil/ujian/detail/UXXXXX"
+  },
+  {
+    "name": "hasil tryout tampil",
+    "path": "/api/migrasi/admin/hasil/ujian/tryout/tampil/${g}",
+    "vars": {"g": "SELECT k.idg FROM guru_koordinasi k JOIN guru g USING(idg) JOIN peserta p ON p.uid=k.uid JOIN ujian u ON u.uid=k.uid AND u.jenis='tryout' AND u.status='SELESAI' AND u.noujian>'U11086' GROUP BY k.idg HAVING COUNT(DISTINCT k.uid) BETWEEN 3 AND 30 ORDER BY COUNT(*) DESC, k.idg LIMIT 1"}
+  },
+  {
+    "name": "hasil tryout tampil admin tanpa peserta",
+    "path": "/api/migrasi/admin/hasil/ujian/tryout/tampil/XXXXXX"
+  },
+  {
+    "name": "hasil tryout detail selama ada tryout berjalan, kunci sengaja null",
+    "method": "POST",
+    "path": "/api/migrasi/admin/hasil/ujian/tryout/detail",
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND EXISTS (SELECT 1 FROM soal_ujian s WHERE s.kd_pelajaran=ujian.kd_pelajaran AND s.jenis_ujian=ujian.jenis_ujian AND s.kelas=ujian.kelas) GROUP BY 1,2,3 HAVING COUNT(*)>5 ORDER BY COUNT(*),1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "ke": "1", "uid": ""},
+    "ignore": ["*.kunci"]
+  },
+  {
+    "name": "hasil tryout detail setelah semua selesai, kunci dikirim",
+    "method": "POST",
+    "path": "/api/migrasi/admin/hasil/ujian/tryout/detail",
+    "setup": ["UPDATE ujian SET status='SELESAI' WHERE jenis='tryout' AND status='AKTIF'"],
+    "vars": {"k,j,l": "SELECT kd_pelajaran,jenis_ujian,kelas FROM ujian WHERE jenis='tryout' AND status='SELESAI' AND noujian>'U11086' AND EXISTS (SELECT 1 FROM soal_ujian s WHERE s.kd_pelajaran=ujian.kd_pelajaran AND s.jenis_ujian=ujian.jenis_ujian AND s.kelas=ujian.kelas) GROUP BY 1,2,3 HAVING COUNT(*)>5 ORDER BY COUNT(*),1,2,3 LIMIT 1"},
+    "form": {"kd_pelajaran": "${k}", "jenis_ujian": "${j}", "kelas": "${l}", "ke": "1", "uid": ""}
+  },
+  {
+    "name": "hasil tryout detail paket tidak ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/hasil/ujian/tryout/detail",
+    "form": {"kd_pelajaran": "XXXX", "jenis_ujian": "1", "kelas": "I", "ke": "1", "uid": ""}
+  },
+  {
+    "name": "statistic list",
+    "path": "/api/migrasi/admin/statistic/list"
+  },
+  {
+    "name": "statistic monthly",
+    "path": "/api/migrasi/admin/statistic/monthly/${y}/${m}",
+    "vars": {"y,m": "SELECT YEAR(created_at),MONTH(created_at) FROM berita_akses GROUP BY 1,2 ORDER BY COUNT(*) DESC,1,2 LIMIT 1"}
+  },
+  {
+    "name": "statistic monthly Desember",
+    "path": "/api/migrasi/admin/statistic/monthly/${y}/12",
+    "vars": {"y": "SELECT YEAR(created_at) FROM berita_akses WHERE MONTH(created_at)=12 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "statistic date",
+    "path": "/api/migrasi/admin/statistic/date/${d}",
+    "vars": {"d": "SELECT DATE(created_at) FROM berita_akses GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "statistic viewer_list",
+    "path": "/api/migrasi/admin/statistic/viewer_list",
+    "ignore": ["responsetime"]
+  },
+  {
+    "name": "statistic viewer_monthly",
+    "path": "/api/migrasi/admin/statistic/viewer_monthly/${y}/${m}",
+    "vars": {"y,m": "SELECT YEAR(created_at),MONTH(created_at) FROM berita_akses GROUP BY 1,2 ORDER BY COUNT(*) DESC,1,2 LIMIT 1"}
+  },
+  {
+    "name": "statistic viewer_date",
+    "path": "/api/migrasi/admin/statistic/viewer_date/${d}",
+    "vars": {"d": "SELECT DATE(created_at) FROM berita_akses GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "statistic viewer_detail",
+    "path": "/api/migrasi/admin/statistic/viewer_detail/${c}",
+    "vars": {"c": "SELECT category_id FROM berita b JOIN berita_akses a USING(id_berita) GROUP BY 1 HAVING COUNT(*)<2000 ORDER BY COUNT(*) DESC LIMIT 1"}
+  }
+]

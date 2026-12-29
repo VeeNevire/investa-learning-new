@@ -1,0 +1,642 @@
+[
+  {
+    "name": "runningtext gabungan",
+    "path": "/api/migrasi/home/runningtext",
+    "setup": ["UPDATE running_text SET status='true' WHERE id IN (1,6,7)"]
+  },
+  {
+    "name": "runningtext tidak ada yang aktif",
+    "path": "/api/migrasi/home/runningtext"
+  },
+  {
+    "name": "InfoPeserta",
+    "path": "/api/migrasi/home/InfoPeserta/${u}",
+    "vars": {"u,j,k": "SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "removed": ["data_peseta.password", "data_peseta.verification"]
+  },
+  {
+    "name": "InfoPeserta latihan selesai hari ini, tengah malam",
+    "path": "/api/migrasi/home/InfoPeserta/${u}",
+    "setup": ["UPDATE ujian u JOIN (SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1) p USING(uid) SET u.tanggal=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR)) WHERE u.status='SELESAI'"],
+    "vars": {"u,j,k": "SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "removed": ["data_peseta.password", "data_peseta.verification"]
+  },
+  {
+    "name": "InfoPeserta latihan selesai hari ini, jam 10 pagi; status sengaja terisi (temuan QA 16)",
+    "path": "/api/migrasi/home/InfoPeserta/${u}",
+    "setup": ["UPDATE ujian u JOIN (SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1) p USING(uid) SET u.tanggal=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))+INTERVAL 10 HOUR WHERE u.status='SELESAI'"],
+    "vars": {"u,j,k": "SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "ignore": ["soal_latihan.*.status"],
+    "removed": ["data_peseta.password", "data_peseta.verification"]
+  },
+  {
+    "name": "slider aktif",
+    "path": "/api/migrasi/home/slider"
+  },
+  {
+    "name": "info tanpa saringan",
+    "path": "/api/migrasi/home/info"
+  },
+  {
+    "name": "info halaman 2 limit 8",
+    "path": "/api/migrasi/home/info",
+    "query": {"page": "2", "limit": "8"}
+  },
+  {
+    "name": "info bursa",
+    "path": "/api/migrasi/home/info",
+    "query": {"jenis": "bursa"},
+    "unordered": ["berita_local", "berita.*"]
+  },
+  {
+    "name": "info emiten",
+    "path": "/api/migrasi/home/info",
+    "query": {"jenis": "emiten"},
+    "unordered": ["berita_local", "berita.*"]
+  },
+  {
+    "name": "info category",
+    "path": "/api/migrasi/home/info",
+    "vars": {"i": "SELECT category_id FROM berita WHERE status='Approved' AND status_aktif='Aktif' AND category_id NOT IN (25,26,27,28) AND category_id>0 AND 1=1 GROUP BY 1 HAVING COUNT(*)>3 ORDER BY COUNT(*),1 LIMIT 1"},
+    "query": {"jenis": "category", "id": "${i}", "tanggal": "0"}
+  },
+  {
+    "name": "info sub_category",
+    "path": "/api/migrasi/home/info",
+    "vars": {"i": "SELECT id_sub FROM berita WHERE status='Approved' AND status_aktif='Aktif' AND category_id NOT IN (25,26,27,28) AND id_sub>0 AND 1=1 GROUP BY 1 HAVING COUNT(*)>3 ORDER BY COUNT(*),1 LIMIT 1"},
+    "query": {"jenis": "sub_category", "id": "${i}", "tanggal": "0"}
+  },
+  {
+    "name": "info sektor",
+    "path": "/api/migrasi/home/info",
+    "vars": {"i": "SELECT id_sektor FROM berita WHERE status='Approved' AND status_aktif='Aktif' AND category_id NOT IN (25,26,27,28) AND id_sektor>0 AND 1=1 GROUP BY 1 HAVING COUNT(*)>3 ORDER BY COUNT(*),1 LIMIT 1"},
+    "query": {"jenis": "sektor", "id": "${i}", "tanggal": "0"}
+  },
+  {
+    "name": "info pencarian",
+    "path": "/api/migrasi/home/info",
+    "query": {"search": "saham", "limit": "5", "tanggal": "0"}
+  },
+  {
+    "name": "info tanggal",
+    "path": "/api/migrasi/home/info",
+    "vars": {"t": "SELECT tanggal_manual FROM berita WHERE status='Approved' AND status_aktif='Aktif' AND category_id IN (1,2) AND tanggal_manual>'2020-01-01' GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "query": {"tanggal": "${t}"}
+  },
+  {
+    "name": "info pencarian tanpa tanggal",
+    "path": "/api/migrasi/home/info",
+    "query": {"search": "saham", "limit": "5"},
+    "ignore": ["berita_local", "berita_global", "berita", "tanggal"],
+    "differs": {"reason": "API lama mencari tanggal \"undefined\" dan selalu menjawab status 500 di body (butir 4)", "status": 200, "body": {"status": 200}}
+  },
+  {
+    "name": "slider_berita",
+    "path": "/api/migrasi/home/slider_berita"
+  },
+  {
+    "name": "saham",
+    "path": "/api/migrasi/home/saham"
+  },
+  {
+    "name": "text_agreement",
+    "path": "/api/migrasi/home/text_agreement"
+  },
+  {
+    "name": "text_agreement belum diisi",
+    "path": "/api/migrasi/home/text_agreement",
+    "setup": ["DELETE FROM agreement"]
+  },
+  {
+    "name": "artikel",
+    "path": "/api/migrasi/home/artikel"
+  },
+  {
+    "name": "kolom",
+    "path": "/api/migrasi/home/kolom"
+  },
+  {
+    "name": "youtube sedang tayang",
+    "path": "/api/migrasi/home/youtube",
+    "setup": ["UPDATE youtube SET start='2021-01-01 00:00:00', finish='2021-01-01 23:59:59' WHERE id_youtube IN (SELECT * FROM (SELECT MAX(id_youtube) FROM youtube) x)"],
+    "ignore": ["jamini"]
+  },
+  {
+    "name": "youtube tidak ada yang tayang",
+    "path": "/api/migrasi/home/youtube",
+    "setup": ["UPDATE youtube SET start='2021-01-01 00:00:00', finish='2021-01-01 00:00:00'"],
+    "ignore": ["jamini"]
+  },
+  {
+    "name": "data_materi dengan riwayat baca",
+    "path": "/api/migrasi/home/data_materi",
+    "vars": {"u,j": "SELECT s.uid,m.jenis_ujian FROM materi_submit s JOIN t_unduh_materi m USING(no_materi) WHERE m.status_materi=1 AND s.masuk IS NOT NULL AND s.keluar IS NOT NULL AND s.uid<>'' GROUP BY 1,2 ORDER BY COUNT(*) DESC,1,2 LIMIT 1"},
+    "query": {"uid": "${u}", "jenis_ujian": "${j}"}
+  },
+  {
+    "name": "peraturan",
+    "path": "/api/migrasi/home/peraturan/${j}",
+    "vars": {"j": "SELECT jenis_ujian FROM t_unduh_peraturan WHERE status_materi=1 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "dokumentasi",
+    "path": "/api/migrasi/home/dokumentasi/${j}",
+    "vars": {"j": "SELECT jenis_ujian FROM t_unduh_dokumentasi WHERE status_materi=1 GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "video",
+    "path": "/api/migrasi/home/video/${j}",
+    "setup": ["UPDATE video SET status='YES'"],
+    "vars": {"j": "SELECT jenis FROM video GROUP BY 1 ORDER BY COUNT(*) DESC,1 LIMIT 1"}
+  },
+  {
+    "name": "berita dibaca, kunjungan dicatat",
+    "path": "/api/migrasi/home/berita/${i}",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=1 AND image_no<>'' ORDER BY id_berita DESC LIMIT 1"},
+    "query": {"ip": "10.0.0.1"},
+    "tables": {"berita_akses": [], "berita": []}
+  },
+  {
+    "name": "berita suara investor dibaca",
+    "path": "/api/migrasi/home/berita/${i}",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=27 ORDER BY 1 DESC LIMIT 1"},
+    "query": {"ip": "10.0.0.1"},
+    "tables": {"berita_akses": [], "berita": []}
+  },
+  {
+    "name": "mobile berita",
+    "path": "/api/migrasi/home/mobile/berita/${i}",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=1 AND image_no<>'' ORDER BY id_berita DESC LIMIT 1"}
+  },
+  {
+    "name": "mobile berita tidak ada",
+    "path": "/api/migrasi/home/mobile/berita/0"
+  },
+  {
+    "name": "mobile Latihan latihan",
+    "method": "POST",
+    "path": "/api/migrasi/home/mobile/Latihan",
+    "vars": {"u,j,k": "SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_latihan s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "form": {"uid": "${u}", "jenis": "latihan"},
+    "removed": ["data.dataPeserta.password", "data.dataPeserta.verification"]
+  },
+  {
+    "name": "mobile Latihan tryout",
+    "method": "POST",
+    "path": "/api/migrasi/home/mobile/Latihan",
+    "vars": {"u,j,k": "SELECT p.uid,p.jenis_ujian,p.kelas FROM peserta p JOIN (SELECT DISTINCT s.jenis_ujian,s.kelas FROM soal_ujian s JOIN pelajaran l USING(kd_pelajaran) WHERE l.status_pelajaran=1) s ON s.jenis_ujian=p.jenis_ujian AND s.kelas=p.kelas JOIN ujian u ON u.uid=p.uid AND u.jenis='latihan' AND u.status='SELESAI' GROUP BY 1,2,3 ORDER BY COUNT(*) DESC,1 LIMIT 1"},
+    "form": {"uid": "${u}", "jenis": "tryout"},
+    "removed": ["data.dataPeserta.password", "data.dataPeserta.verification"]
+  },
+  {
+    "name": "subscriber baru",
+    "path": "/api/migrasi/home/subscriber",
+    "query": {"email": "uji@example.com"},
+    "tables": {"subscriber": []}
+  },
+  {
+    "name": "subscriber sudah terdaftar",
+    "path": "/api/migrasi/home/subscriber",
+    "vars": {"e": "SELECT email FROM subscriber WHERE email LIKE '%@%' ORDER BY id_subscriber LIMIT 1"},
+    "query": {"email": "${e}"}
+  },
+  {
+    "name": "cekusername bebas",
+    "path": "/api/migrasi/home/cekusername",
+    "query": {"username": "uji_parity"}
+  },
+  {
+    "name": "cekusername dipakai",
+    "path": "/api/migrasi/home/cekusername",
+    "vars": {"u": "SELECT userid FROM peserta WHERE userid<>'' ORDER BY uid LIMIT 1"},
+    "query": {"username": "${u}"}
+  },
+  {
+    "name": "submit_materi",
+    "path": "/api/migrasi/home/submit_materi",
+    "vars": {"u": "SELECT uid FROM peserta ORDER BY uid LIMIT 1", "n": "SELECT no_materi FROM t_unduh_materi ORDER BY 1 LIMIT 1"},
+    "query": {"uid": "${u}", "no_materi": "${n}"},
+    "tables": {"materi_submit": []}
+  },
+  {
+    "name": "close_Read",
+    "path": "/api/migrasi/home/close_Read",
+    "vars": {"i": "SELECT id_materi_submit FROM materi_submit WHERE keluar IS NULL ORDER BY 1 LIMIT 1"},
+    "query": {"id_materi_submit": "${i}"},
+    "tables": {"materi_submit": []}
+  },
+  {
+    "name": "question",
+    "path": "/api/migrasi/home/question",
+    "query": {"nama": "Uji", "email": "uji@example.com", "telp": "0800", "question": "Uji?"}
+  },
+  {
+    "name": "list_suara",
+    "path": "/api/migrasi/home/list_suara"
+  },
+  {
+    "name": "list_kolom",
+    "path": "/api/migrasi/home/list_kolom"
+  },
+  {
+    "name": "news-ticker berita kemarin",
+    "path": "/api/migrasi/home/news-ticker",
+    "setup": ["UPDATE berita SET tanggal=DATE((UTC_TIMESTAMP()+INTERVAL 7 HOUR))-INTERVAL 1 DAY WHERE status_aktif='Aktif' ORDER BY id_berita DESC LIMIT 3"]
+  },
+  {
+    "name": "glossary",
+    "path": "/api/migrasi/home/glossary"
+  },
+  {
+    "name": "floatingvideo setting",
+    "path": "/api/migrasi/home/floatingvideo/setting",
+    "setup": ["INSERT INTO floating_video_setting VALUES (1,1,0)", "UPDATE floating_video SET status=1 WHERE id IN (2,3)"]
+  },
+  {
+    "name": "slider slide",
+    "path": "/api/migrasi/admin/slider/slide/1"
+  },
+  {
+    "name": "slider updatestatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/slider/updatestatus",
+    "vars": {"n": "SELECT no_image FROM t_image_slide WHERE status_image=1 ORDER BY 1 LIMIT 1"},
+    "form": {"no_image": "${n}", "status": "0"},
+    "tables": {"t_image_slide": []}
+  },
+  {
+    "name": "slider store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/slider/store_slider",
+    "form": {"file_name": "uji'1.jpg", "link_url": "uji", "status_image": "1"},
+    "tables": {"t_image_slide": []}
+  },
+  {
+    "name": "slider edit",
+    "path": "/api/migrasi/admin/slider/edit_slider",
+    "vars": {"n": "SELECT no_image FROM t_image_slide ORDER BY 1 LIMIT 1"},
+    "query": {"no_image": "${n}"}
+  },
+  {
+    "name": "slider update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/slider/update_slider",
+    "vars": {"n": "SELECT no_image FROM t_image_slide ORDER BY 1 LIMIT 1"},
+    "form": {"no_image": "${n}", "file_name": "uji.jpg", "link_url": "uji", "status_image": "0"},
+    "tables": {"t_image_slide": []}
+  },
+  {
+    "name": "admin runningtext",
+    "path": "/api/migrasi/admin/runningtext"
+  },
+  {
+    "name": "admin runningtext toggle",
+    "method": "POST",
+    "path": "/api/migrasi/admin/runningtext/toggle",
+    "form": {"id": "6", "status": "true"},
+    "tables": {"running_text": []}
+  },
+  {
+    "name": "admin runningtext baru",
+    "method": "POST",
+    "path": "/api/migrasi/admin/runningtext",
+    "form": {"text": "Teks O'uji", "status": "true"},
+    "tables": {"running_text": []}
+  },
+  {
+    "name": "informasi tampil",
+    "path": "/api/migrasi/admin/informasi/TampilInformasi/${g}",
+    "vars": {"g": "SELECT idg FROM info ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "informasi store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/informasi/StoreInformasi",
+    "form": {"idg": "IDG001", "judul": "Info O'uji", "info": "<p>uji</p>"},
+    "tables": {"info": []}
+  },
+  {
+    "name": "informasi edit",
+    "path": "/api/migrasi/admin/informasi/EditInformasi/${i}",
+    "vars": {"i": "SELECT id FROM info ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "informasi update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/informasi/UpdateInformasi",
+    "vars": {"i": "SELECT id FROM info ORDER BY id LIMIT 1"},
+    "form": {"id": "${i}", "judul": "Info uji", "info": "<p>uji</p>"},
+    "tables": {"info": []}
+  },
+  {
+    "name": "informasi delete",
+    "path": "/api/migrasi/admin/informasi/DeleteInformasi/${i}",
+    "vars": {"i": "SELECT id FROM info ORDER BY id LIMIT 1"},
+    "tables": {"info": []}
+  },
+  {
+    "name": "materi tampil",
+    "path": "/api/migrasi/admin/materi/TampilMateri/1"
+  },
+  {
+    "name": "materi updatestatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/materi/UpdateStatus",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_materi WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"no_materi": "${n}", "status": "0"},
+    "tables": {"t_unduh_materi": []}
+  },
+  {
+    "name": "materi store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/materi/StoreMateri",
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf"},
+    "tables": {"t_unduh_materi": []}
+  },
+  {
+    "name": "materi edit",
+    "path": "/api/migrasi/admin/materi/EditMateri/${n}",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_materi WHERE status_materi=1 ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "materi update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/materi/UpdateMateri",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_materi WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf", "no_materi": "${n}"},
+    "tables": {"t_unduh_materi": []}
+  },
+  {
+    "name": "peraturan tampil",
+    "path": "/api/migrasi/admin/peraturan/TampilPeraturan/1"
+  },
+  {
+    "name": "peraturan updatestatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peraturan/UpdateStatus",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_peraturan WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"no_materi": "${n}", "status": "0"},
+    "tables": {"t_unduh_peraturan": []}
+  },
+  {
+    "name": "peraturan store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peraturan/StorePeraturan",
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf"},
+    "tables": {"t_unduh_peraturan": []}
+  },
+  {
+    "name": "peraturan edit",
+    "path": "/api/migrasi/admin/peraturan/EditPeraturan/${n}",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_peraturan WHERE status_materi=1 ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "peraturan update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/peraturan/UpdatePeraturan",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_peraturan WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf", "no_materi": "${n}"},
+    "tables": {"t_unduh_peraturan": []}
+  },
+  {
+    "name": "dokumentasi tampil",
+    "path": "/api/migrasi/admin/dokumentasi/TampilDokumentasi/1"
+  },
+  {
+    "name": "dokumentasi updatestatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/dokumentasi/UpdateStatus",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_dokumentasi WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"no_materi": "${n}", "status": "0"},
+    "tables": {"t_unduh_dokumentasi": []}
+  },
+  {
+    "name": "dokumentasi store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/dokumentasi/StoreDokumentasi",
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf"},
+    "tables": {"t_unduh_dokumentasi": []}
+  },
+  {
+    "name": "dokumentasi edit",
+    "path": "/api/migrasi/admin/dokumentasi/EditDokumentasi/${n}",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_dokumentasi WHERE status_materi=1 ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "dokumentasi update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/dokumentasi/UpdateDokumentasi",
+    "vars": {"n": "SELECT no_materi FROM t_unduh_dokumentasi WHERE status_materi=1 ORDER BY 1 LIMIT 1"},
+    "form": {"jenis_ujian": "1", "topik": "Topik O'uji", "file_name": "uji.pdf", "link_url": "uji 1.pdf", "no_materi": "${n}"},
+    "tables": {"t_unduh_dokumentasi": []}
+  },
+  {
+    "name": "video tampil",
+    "path": "/api/migrasi/admin/video/TampilVideo/1"
+  },
+  {
+    "name": "video updatestatus",
+    "method": "POST",
+    "path": "/api/migrasi/admin/video/UpdateStatus",
+    "setup": ["UPDATE video SET status='YES'"],
+    "vars": {"i": "SELECT id FROM video ORDER BY id LIMIT 1"},
+    "form": {"id": "${i}", "status": "NO"},
+    "tables": {"video": []}
+  },
+  {
+    "name": "video store",
+    "method": "POST",
+    "path": "/api/migrasi/admin/video/StoreVideo",
+    "form": {"nama_video": "uji(1).mp4", "title": "Video O'uji", "status": "YES", "type": "internal", "jenis": "1", "banner": "uji.jpg"},
+    "tables": {"video": []}
+  },
+  {
+    "name": "video store lewat berita",
+    "method": "POST",
+    "path": "/api/migrasi/admin/berita/StoreVideo",
+    "form": {"nama_video": "uji(1).mp4", "title": "Video O'uji", "status": "YES", "type": "internal", "jenis": "1", "banner": "uji.jpg"},
+    "tables": {"video": []}
+  },
+  {
+    "name": "video edit",
+    "path": "/api/migrasi/admin/video/EditVideo/${i}",
+    "vars": {"i": "SELECT id FROM video ORDER BY id LIMIT 1"}
+  },
+  {
+    "name": "video hapus",
+    "path": "/api/migrasi/admin/video/delVideo/${i}",
+    "vars": {"i": "SELECT id FROM video ORDER BY id LIMIT 1"},
+    "tables": {"video": []}
+  },
+  {
+    "name": "video update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/video/UpdateVideo",
+    "vars": {"i": "SELECT id FROM video ORDER BY id LIMIT 1"},
+    "form": {"nama_video": "uji(1).mp4", "title": "Video O'uji", "status": "YES", "type": "internal", "jenis": "1", "banner": "uji.jpg", "id": "${i}"},
+    "tables": {"video": []}
+  },
+  {
+    "name": "agreement tampil",
+    "path": "/api/migrasi/admin/agreement/TampilAgreement"
+  },
+  {
+    "name": "agreement update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/agreement/UpdateAgreement",
+    "form": {"agreement": "<p>Baru</p>"},
+    "tables": {"agreement": []}
+  },
+  {
+    "name": "halaman depan tampil",
+    "path": "/api/migrasi/admin/halaman/depan/tampil"
+  },
+  {
+    "name": "halaman depan update",
+    "method": "POST",
+    "path": "/api/migrasi/admin/halaman/depan/update",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=1 AND image_no<>'' ORDER BY id_berita DESC LIMIT 1"},
+    "form": {"judul": "Judul O'uji", "ringkasan": "Ringkas uji", "lengkap": "<p>Isi</p>", "tanggal": "2026-01-02", "foto": "uji.jpg", "image_no": "12", "free": "true", "sub_category": "1", "sektor": "1", "id_berita": "${i}", "category_id": "2", "tanggal_manual": "2026-01-03", "komentar": "true"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "halaman depan insert",
+    "method": "POST",
+    "path": "/api/migrasi/admin/halaman/depan/insert",
+    "form": {"judul": "Judul O'uji", "ringkasan": "Ringkas uji", "lengkap": "<p>Isi</p>", "tanggal": "2026-01-02", "foto": "uji.jpg", "image_no": "12", "free": "true", "sub_category": "1", "sektor": "1", "category": "2", "komentar": "true"},
+    "tables": {"berita": [], "berita_komentar": []}
+  },
+  {
+    "name": "halaman depan delete",
+    "path": "/api/migrasi/admin/halaman/depan/delete/${i}",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=1 AND image_no<>'' ORDER BY id_berita DESC LIMIT 1"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "halaman depan delete suara investor",
+    "path": "/api/migrasi/admin/halaman/depan/delete/${i}",
+    "vars": {"i": "SELECT id_berita FROM berita JOIN user_investor USING(id_investor) ORDER BY 1 DESC LIMIT 1"},
+    "tables": {"berita": [], "user_investor": []}
+  },
+  {
+    "name": "halaman depan update_foto",
+    "path": "/api/migrasi/admin/halaman/depan/update_foto",
+    "vars": {"i": "SELECT id_berita FROM berita WHERE category_id=1 AND image_no<>'' ORDER BY id_berita DESC LIMIT 1"},
+    "query": {"id_berita": "${i}", "image_no": "99"},
+    "tables": {"berita": []}
+  },
+  {
+    "name": "halaman depan youtube",
+    "path": "/api/migrasi/admin/halaman/depan/youtube",
+    "ignore": ["baru"]
+  },
+  {
+    "name": "StoreYoutube",
+    "method": "POST",
+    "path": "/api/migrasi/admin/halaman/depan/StoreYoutube",
+    "form": {"nama": "Siaran O'uji", "link": "https://youtu.be/abcdefghijk", "start": "2026-01-02 08:00:00", "finish": "2026-01-02 10:00:00"},
+    "tables": {"youtube": []}
+  },
+  {
+    "name": "StoreYoutube link salah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/halaman/depan/StoreYoutube",
+    "form": {"nama": "Siaran O'uji", "link": "https://example.com/x", "start": "2026-01-02 08:00:00", "finish": "2026-01-02 10:00:00"}
+  },
+  {
+    "name": "StatusYoutube",
+    "path": "/api/migrasi/admin/halaman/depan/StatusYoutube",
+    "vars": {"i": "SELECT id_youtube FROM youtube ORDER BY 1 LIMIT 1"},
+    "query": {"id_youtube": "${i}", "status": "Tidak Aktif"},
+    "tables": {"youtube": []}
+  },
+  {
+    "name": "EditYoutube",
+    "path": "/api/migrasi/admin/halaman/depan/EditYoutube/${i}",
+    "vars": {"i": "SELECT id_youtube FROM youtube ORDER BY 1 LIMIT 1"}
+  },
+  {
+    "name": "UpdateYoutube",
+    "method": "POST",
+    "path": "/api/migrasi/admin/halaman/depan/UpdateYoutube",
+    "vars": {"i": "SELECT id_youtube FROM youtube ORDER BY 1 LIMIT 1"},
+    "form": {"nama": "Siaran O'uji", "link": "https://youtu.be/abcdefghijk", "start": "2026-01-02 08:00:00", "finish": "2026-01-02 10:00:00", "id_youtube": "${i}"},
+    "tables": {"youtube": []}
+  },
+  {
+    "name": "DeleteYoutube",
+    "path": "/api/migrasi/admin/halaman/depan/DeleteYoutube/${i}",
+    "vars": {"i": "SELECT id_youtube FROM youtube ORDER BY 1 LIMIT 1"},
+    "tables": {"youtube": []}
+  },
+  {
+    "name": "admin news-ticker",
+    "path": "/api/migrasi/admin/halaman/depan/news-ticker"
+  },
+  {
+    "name": "admin news-ticker ubah",
+    "method": "PATCH",
+    "path": "/api/migrasi/admin/halaman/depan/news-ticker",
+    "form": {"tanggal": "2026-02-03"},
+    "tables": {"news_ticker_setting": []}
+  },
+  {
+    "name": "buku tamu",
+    "path": "/api/migrasi/admin/buku/tamu/tampil"
+  },
+  {
+    "name": "admin floatingvideo",
+    "path": "/api/migrasi/admin/floatingvideo"
+  },
+  {
+    "name": "admin floatingvideo dengan garis miring di akhir",
+    "path": "/api/migrasi/admin/floatingvideo/"
+  },
+  {
+    "name": "admin floatingvideo satu",
+    "path": "/api/migrasi/admin/floatingvideo/2"
+  },
+  {
+    "name": "admin floatingvideo tambah",
+    "method": "POST",
+    "path": "/api/migrasi/admin/floatingvideo",
+    "form": {"judul": "Video O'uji", "link": "https://www.youtube.com/watch?v=abcdefghij1", "status": "1"},
+    "tables": {"floating_video": []}
+  },
+  {
+    "name": "admin floatingvideo tambah yang sudah ada",
+    "method": "POST",
+    "path": "/api/migrasi/admin/floatingvideo",
+    "vars": {"l": "SELECT link FROM floating_video ORDER BY id LIMIT 1"},
+    "form": {"judul": "Video O'uji", "link": "https://youtu.be/${l}", "status": "1"}
+  },
+  {
+    "name": "admin floatingvideo ubah",
+    "method": "PATCH",
+    "path": "/api/migrasi/admin/floatingvideo/2",
+    "form": {"judul": "Video O'uji", "link": "https://www.youtube.com/watch?v=abcdefghij1", "status": "1"},
+    "tables": {"floating_video": []}
+  },
+  {
+    "name": "admin floatingvideo ubah link tidak dikenal ditolak",
+    "method": "PATCH",
+    "path": "/api/migrasi/admin/floatingvideo/2",
+    "form": {"judul": "Video O'uji", "link": "https://example.com/x", "status": "1"},
+    "ignore": ["message"],
+    "differs": {"reason": "Link YouTube tidak sah ditolak, tidak lagi tersimpan sebagai 0 (syarat terima konten butir 4); HTTP tetap 200 seperti penolakan lain di route ini", "status": 200, "body": {"status": 400}, "writes": {"floating_video": 0}}
+  },
+  {
+    "name": "admin floatingvideo hapus",
+    "method": "DELETE",
+    "path": "/api/migrasi/admin/floatingvideo/2",
+    "tables": {"floating_video": []}
+  },
+  {
+    "name": "admin floatingvideo pengaturan",
+    "method": "POST",
+    "path": "/api/migrasi/admin/floatingvideo/update",
+    "setup": ["INSERT INTO floating_video_setting VALUES (1,0,0)"],
+    "form": {"autoplay": "1", "mute": "1"},
+    "tables": {"floating_video_setting": []}
+  }
+]
