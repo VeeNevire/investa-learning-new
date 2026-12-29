@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\InvestaApi;
+use App\Services\InvestaLookups;
 use App\Support\AdminTable;
 use App\Support\ApiFormat;
 use Illuminate\Http\Request;
@@ -11,12 +12,40 @@ use Inertia\Response;
 
 class HasilController
 {
-    public function index(Request $request, InvestaApi $api): Response
+    // Table column => the backend's name for it.
+    private const SORTS = [
+        'number' => 'noujian',
+        'examName' => 'pelajaran',
+        'exam' => 'jenis',
+        'class' => 'kelas',
+        'uid' => 'uid',
+        'name' => 'nama',
+        'score' => 'nilai',
+    ];
+
+    public function index(Request $request, InvestaApi $api, InvestaLookups $lookups): Response
     {
-        $response = $api->get('admin/hasil/ujian/tampil/'.AdminTable::page($request));
+        $sort = AdminTable::sort($request, array_keys(self::SORTS));
+        $query = array_filter([
+            'q' => trim($request->string('q')->toString()),
+            'examId' => $request->string('examId')->toString(),
+            'classId' => $request->string('classId')->toString(),
+            'urut' => $sort,
+        ], fn (string $value) => $value !== '');
+
+        // Thousands of results, so the backend filters and sorts. Sorting by
+        // score takes seconds because it counts every answer.
+        $response = $api->get('admin/hasil/ujian/tampil/'.AdminTable::page($request), array_filter([
+            'q' => $query['q'] ?? null,
+            'jenis_ujian' => $query['examId'] ?? null,
+            'kelas' => $query['classId'] ?? null,
+            'urut' => $sort === '' ? null : strtr($sort, self::SORTS),
+        ], fn (?string $value) => $value !== null), timeout: 30);
 
         return Inertia::render('admin/hasil-ujian/informasi-hasil', [
-            'table' => AdminTable::fromPaged($response, [self::class, 'result']),
+            'table' => AdminTable::fromPaged($response, [self::class, 'result'], $query),
+            'examOptions' => InvestaLookups::options($lookups->examTypes()),
+            'classOptions' => InvestaLookups::options($lookups->classes()),
         ]);
     }
 

@@ -1,14 +1,18 @@
+import { router } from '@inertiajs/react';
 import { Count, Strong } from '@/components/admin/cells';
 import DataTable, { RowActions } from '@/components/admin/data-table';
 import type { Column } from '@/components/admin/data-table';
 import type { Option, ServerTable } from '@/components/admin/types';
 import { Badge, Button } from '@/components/admin/ui';
+import admin from '@/routes/admin';
 
 export type SubjectDetail = {
     key: string;
     code: string;
     subject: string;
+    examId: string;
     exam: string;
+    classId: string;
     class: string;
     questions: number;
     minutes: number;
@@ -43,9 +47,27 @@ export default function SubjectDetailTable({
         { label: 'Waktu', render: (row) => `${row.minutes} menit` },
         {
             label: 'Menu',
-            render: () => (
+            render: (row) => (
                 <RowActions>
-                    <Button variant="ghost">Lihat Soal</Button>
+                    <Button
+                        variant="ghost"
+                        onClick={() =>
+                            router.visit(
+                                (kind === 'Latihan'
+                                    ? admin.soalLatihan
+                                    : admin.soalTryout
+                                ).url({
+                                    query: {
+                                        pelajaran: row.code,
+                                        jenis: row.examId,
+                                        kelas: row.classId,
+                                    },
+                                }),
+                            )
+                        }
+                    >
+                        Lihat Soal
+                    </Button>
                     <Button variant="ghost">Excel</Button>
                 </RowActions>
             ),

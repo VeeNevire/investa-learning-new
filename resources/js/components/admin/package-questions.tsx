@@ -1,4 +1,8 @@
 import { router } from '@inertiajs/react';
+import {
+    choose as pickQuestions,
+    detach,
+} from '@/actions/App/Http/Controllers/Admin/SoalController';
 import { Mono, QuestionText } from '@/components/admin/cells';
 import DataTable from '@/components/admin/data-table';
 import type { Column } from '@/components/admin/data-table';
@@ -9,9 +13,13 @@ import {
     Card,
     fieldClass,
     FormField,
+    toast,
+    useCanEdit,
 } from '@/components/admin/ui';
 
 export type PackageQuestion = {
+    // Key of the question inside this package.
+    entry: string;
     code: string;
     staticCode: string;
     order: number;
@@ -23,17 +31,26 @@ export type PackageQuestion = {
 type Selected = { pelajaran: string; jenis: string; kelas: string };
 
 const columns: Column<PackageQuestion>[] = [
-    { label: 'No Urut', render: (row) => row.order },
-    { label: 'Kd Soal', render: (row) => <Mono>{row.code}</Mono> },
-    { label: 'Kd Statis', render: (row) => <Mono>{row.staticCode}</Mono> },
-    { label: 'Soal', render: (row) => <QuestionText>{row.text}</QuestionText> },
+    { label: 'No Urut', sort: 'order', render: (row) => row.order },
     {
-        label: 'Kunci',
-        render: (row) => <Badge tone="brand">{row.answer}</Badge>,
+        label: 'Kd Soal',
+        sort: 'code',
+        render: (row) => <Mono>{row.code}</Mono>,
     },
     {
-        label: 'Pilihan',
-        render: () => <Button variant="danger">Hapus</Button>,
+        label: 'Kd Statis',
+        sort: 'staticCode',
+        render: (row) => <Mono>{row.staticCode}</Mono>,
+    },
+    {
+        label: 'Soal',
+        sort: 'text',
+        render: (row) => <QuestionText>{row.text}</QuestionText>,
+    },
+    {
+        label: 'Kunci',
+        sort: 'answer',
+        render: (row) => <Badge tone="brand">{row.answer}</Badge>,
     },
 ];
 
@@ -54,6 +71,43 @@ export default function PackageQuestions({
     examOptions: Option[];
     classOptions: Option[];
 }) {
+    const canEdit = useCanEdit();
+    const slug = kind === 'Latihan' ? 'latihan' : 'tryout';
+
+    const remove = (question: PackageQuestion) => {
+        if (
+            !window.confirm(
+                `Keluarkan soal ${question.code} dari paket ini? Soalnya tetap ada di bank soal.`,
+            )
+        ) {
+            return;
+        }
+
+        router.delete(
+            detach.url({
+                kind: slug,
+                entry: question.entry,
+                code: question.code,
+            }),
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () =>
+                    toast(`Soal ${question.code} dikeluarkan dari paket.`),
+                onError: (errors) => toast(errors.delete),
+            },
+        );
+    };
+
+    const menu: Column<PackageQuestion> = {
+        label: 'Pilihan',
+        render: (row) => (
+            <Button variant="danger" onClick={() => remove(row)}>
+                Hapus
+            </Button>
+        ),
+    };
+
     const choose = (key: keyof Selected, value: string) =>
         router.get(
             window.location.pathname,
@@ -107,11 +161,26 @@ export default function PackageQuestions({
                 <DataTable
                     title={`Soal ${kind.toLowerCase()} di paket ini`}
                     table={table}
-                    columns={columns}
-                    rowKey={(row) => row.code}
+                    columns={canEdit ? [...columns, menu] : columns}
+                    rowKey={(row) => row.entry}
                     search
                     emptyText="Paket ini belum berisi soal."
-                    actions={<Button icon="plus">Tambah Soal {kind}</Button>}
+                    actions={
+                        canEdit && (
+                            <Button
+                                icon="plus"
+                                onClick={() =>
+                                    router.visit(
+                                        pickQuestions.url(slug, {
+                                            query: selected,
+                                        }),
+                                    )
+                                }
+                            >
+                                Tambah Soal {kind}
+                            </Button>
+                        )
+                    }
                 />
             ) : (
                 <Card>

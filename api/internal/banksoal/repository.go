@@ -119,6 +119,13 @@ func (r *MySQLRepository) DeleteSoal(ctx context.Context, kd string) error {
 	return r.db.WithContext(ctx).Where("kd_soal = ?", kd).Delete(&model.Soal{}).Error
 }
 
+func (r *MySQLRepository) SoalDipakai(ctx context.Context, kd string) (dipakai bool, err error) {
+	err = r.db.WithContext(ctx).Raw(`SELECT EXISTS (SELECT 1 FROM soal_latihan WHERE kd_soal = ?)
+		OR EXISTS (SELECT 1 FROM soal_ujian WHERE kd_soal = ?)
+		OR EXISTS (SELECT 1 FROM ujian_detail WHERE kd_soal = ?)`, kd, kd, kd).Scan(&dipakai).Error
+	return dipakai, err
+}
+
 func (r *MySQLRepository) RekapPaket(ctx context.Context, t Tabel) ([]row.Row, error) {
 	return database.Rows(r.db.WithContext(ctx).Table(string(t) + " AS t1").
 		Select("t1.waktu, t1.kelas, t1.jenis_ujian, t1.kd_pelajaran, t2.jenis_ujian_desc, t3.kelas_desc, t4.nm_pelajaran, COUNT(t1.kelas) AS jml").

@@ -88,3 +88,6 @@ func (r *MySQLRepository) ListSlider(ctx context.Context, page int) (row.Page, e
   - Kunci jawaban dan solusi tidak dikirim selama tryout berjalan.
   - Input wajib yang tidak dikirim menghasilkan 400. Di API lama hasilnya 500.
   - Rincian error database tidak dikirim ke klien.
+  - `GET admin/hasil/ujian/tampil/:page` menerima saringan opsional `q`, `jenis_ujian`, `kelas`, dan `urut` (misalnya `nama` atau `-nama`).
+  - `DELETE admin/bank/soal/delete/:id` menolak soal yang sudah dipakai dengan 409. `GET` tetap menghapus tanpa syarat.
+  - `GET admin/peserta/LogPeserta/:uid?jam24=1` menambahkan `mulai` dengan jam 24 di setiap baris.

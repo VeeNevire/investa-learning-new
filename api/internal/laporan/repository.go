@@ -2,6 +2,7 @@ package laporan
 
 import (
 	"context"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -223,11 +224,46 @@ const gabungTryout = `LEFT JOIN peserta t2 ON t2.uid = t1.uid
 	LEFT JOIN m_jenis_ujian t5 ON t5.jenis_ujian_id = t1.jenis_ujian
 	LEFT JOIN m_kelas t6 ON t6.kelas_id = t1.kelas`
 
-func (r *MySQLRepository) DaftarTryout(ctx context.Context, page int) (row.Page, error) {
-	return database.Paginate(r.db.WithContext(ctx).Table("ujian AS t1").
+func (r *MySQLRepository) DaftarTryout(ctx context.Context, page int, f Saring) (row.Page, error) {
+	q := r.db.WithContext(ctx).Table("ujian AS t1").
 		Select("t1.noujian, t1.status, t2.uid, t2.nama, t4.nm_pelajaran, t5.jenis_ujian_desc, t6.kelas_desc, t5.nilai_lulus").
-		Joins(gabungTryout).Where("t1.jenis = 'tryout'").Order("t1.noujian DESC"), page, 30)
+		Joins(gabungTryout).Where("t1.jenis = 'tryout'")
+	if f.Kata != "" {
+		k := "%" + polos.Replace(f.Kata) + "%"
+		q = q.Where("(t1.noujian LIKE ? OR t1.uid LIKE ? OR t2.nama LIKE ? OR t4.nm_pelajaran LIKE ?)", k, k, k, k)
+	}
+	if f.JenisUjian != "" {
+		q = q.Where("t1.jenis_ujian = ?", f.JenisUjian)
+	}
+	if f.Kelas != "" {
+		q = q.Where("t1.kelas = ?", f.Kelas)
+	}
+	kunci, turun := strings.CutPrefix(f.Urut, "-")
+	if kolom, ok := urutTryout[kunci]; ok {
+		if turun {
+			kolom += " DESC"
+		}
+		q = q.Order(kolom)
+	}
+	return database.Paginate(q.Order("t1.noujian DESC"), page, 30)
 }
+
+// urutTryout adalah pilihan urut dari klien beserta kolom SQL-nya.
+var urutTryout = map[string]string{
+	"noujian":   "t1.noujian",
+	"uid":       "t1.uid",
+	"nama":      "t2.nama",
+	"pelajaran": "t4.nm_pelajaran",
+	"jenis":     "t5.jenis_ujian_desc",
+	"kelas":     "t6.kelas_desc",
+	// ponytail: menghitung ulang semua jawaban, sekitar 6 detik untuk 1 juta baris. ujianhasil.nilai
+	// tidak dipakai karena sering berbeda dari nilai yang tampil. Simpan nilai per ujian jika terlalu lambat.
+	"nilai": `(SELECT COALESCE(` + jawabanBetul + `, 0) FROM ujian_detail d
+		LEFT JOIN soal s ON s.kd_soal = d.kd_soal WHERE d.noujian = t1.noujian)`,
+}
+
+// polos membuat % dan _ dari klien dicari apa adanya di LIKE.
+var polos = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (r *MySQLRepository) Tryout(ctx context.Context, noujian string) (row.Row, error) {
 	return database.First(r.db.WithContext(ctx).Table("ujian AS t1").

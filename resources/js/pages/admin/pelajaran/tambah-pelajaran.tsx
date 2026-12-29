@@ -1,24 +1,29 @@
-import { router } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
+import { store } from '@/actions/App/Http/Controllers/Admin/PelajaranController';
 import {
     Button,
     Card,
-    demoToast,
     fieldClass,
     FormField,
     PageIntro,
+    toast,
 } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 import admin from '@/routes/admin';
 
 export default function TambahPelajaran({ nextCode }: { nextCode: string }) {
+    const form = useForm({ name: '' });
+
     return (
         <AdminLayout title="Tambah Pelajaran">
-            <PageIntro description="Tambahkan mata pelajaran baru." />
+            <PageIntro description="Tambahkan mata pelajaran baru. Pelajaran baru berstatus nonaktif sampai diaktifkan di Data Pelajaran." />
             <Card className="max-w-2xl">
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        demoToast();
+                        form.post(store.url(), {
+                            onSuccess: () => toast('Pelajaran disimpan.'),
+                        });
                     }}
                     className="space-y-5"
                 >
@@ -28,16 +33,21 @@ export default function TambahPelajaran({ nextCode }: { nextCode: string }) {
                     >
                         <input
                             type="text"
-                            name="kd_pelajaran"
-                            defaultValue={nextCode}
+                            value={nextCode}
                             readOnly
                             className={`${fieldClass} bg-slate-50 font-mono`}
                         />
                     </FormField>
-                    <FormField label="Nama Pelajaran">
+                    <FormField label="Nama Pelajaran" error={form.errors.name}>
                         <input
                             type="text"
-                            name="nm_pelajaran"
+                            value={form.data.name}
+                            onChange={(event) =>
+                                form.setData('name', event.target.value)
+                            }
+                            required
+                            maxLength={100}
+                            aria-invalid={form.errors.name ? true : undefined}
                             placeholder="Contoh: TryOut WPPE-A-04"
                             className={fieldClass}
                         />
@@ -45,7 +55,8 @@ export default function TambahPelajaran({ nextCode }: { nextCode: string }) {
                     <div className="flex gap-2">
                         <button
                             type="submit"
-                            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
+                            disabled={form.processing}
+                            className="rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
                         >
                             Simpan
                         </button>

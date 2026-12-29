@@ -11,6 +11,8 @@ export type Column<T> = {
     // `index` counts from 0 across all pages, so `index + 1` is the row number.
     render: (row: T, index: number) => ReactNode;
     className?: string;
+    // Row key the controller sorts by (`?urut=`). Adds arrows to the header.
+    sort?: string;
 };
 
 export type TableFilter = {
@@ -142,12 +144,37 @@ export default function DataTable<T>({
                             {columns.map((column) => (
                                 <th
                                     key={column.label}
+                                    aria-sort={
+                                        column.sort
+                                            ? sortState(query.urut, column.sort)
+                                            : undefined
+                                    }
                                     className={cn(
                                         'px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5',
                                         column.className,
                                     )}
                                 >
-                                    {column.label}
+                                    {column.sort ? (
+                                        <SortButton
+                                            label={column.label}
+                                            state={sortState(
+                                                query.urut,
+                                                column.sort,
+                                            )}
+                                            onSort={(prefix) =>
+                                                visitTable(query, {
+                                                    urut:
+                                                        prefix === null
+                                                            ? undefined
+                                                            : prefix +
+                                                              column.sort,
+                                                    page: undefined,
+                                                })
+                                            }
+                                        />
+                                    ) : (
+                                        column.label
+                                    )}
                                 </th>
                             ))}
                         </tr>
@@ -191,6 +218,63 @@ export default function DataTable<T>({
                 onPage={(page) => visitTable(query, { page })}
             />
         </Card>
+    );
+}
+
+type SortState = 'ascending' | 'descending' | 'none';
+
+function sortState(current: string | undefined, key: string): SortState {
+    if (current === key) {
+        return 'ascending';
+    }
+
+    return current === `-${key}` ? 'descending' : 'none';
+}
+
+// Clicks go from A-Z (smallest first) to Z-A (largest first), then back to
+// the default order.
+const nextSort = { none: '', ascending: '-', descending: null } as const;
+
+function SortButton({
+    label,
+    state,
+    onSort,
+}: {
+    label: string;
+    state: SortState;
+    onSort: (prefix: '' | '-' | null) => void;
+}) {
+    return (
+        <button
+            type="button"
+            title="Urutkan"
+            onClick={() => onSort(nextSort[state])}
+            className={cn(
+                'inline-flex items-center gap-1.5 hover:text-ink',
+                state !== 'none' && 'font-semibold text-brand',
+            )}
+        >
+            {label}
+            <span
+                aria-hidden="true"
+                className="flex flex-col text-[8px] leading-[9px]"
+            >
+                <span
+                    className={
+                        state === 'ascending' ? 'text-brand' : 'text-slate-300'
+                    }
+                >
+                    ▲
+                </span>
+                <span
+                    className={
+                        state === 'descending' ? 'text-brand' : 'text-slate-300'
+                    }
+                >
+                    ▼
+                </span>
+            </span>
+        </button>
     );
 }
 
@@ -299,16 +383,20 @@ function PageButton({
     );
 }
 
-// Status switch. Saving to the backend comes in a later step, so for now it
-// flips locally and says the change is not saved.
+// Status switch. With `onSave` it shows the saved status (`initial`) and asks
+// the page to save a change. Without it, saving is not connected yet: it flips
+// locally and says so.
 export function StatusToggle({
     initial,
     label,
+    onSave,
 }: {
     initial: boolean;
     label: string;
+    onSave?: (active: boolean) => void;
 }) {
-    const [on, setOn] = useState(initial);
+    const [local, setLocal] = useState(initial);
+    const on = onSave ? initial : local;
 
     return (
         <span className="flex items-center gap-2">
@@ -316,7 +404,13 @@ export function StatusToggle({
                 checked={on}
                 label={label}
                 onChange={(next) => {
-                    setOn(next);
+                    if (onSave) {
+                        onSave(next);
+
+                        return;
+                    }
+
+                    setLocal(next);
                     demoToast(
                         `${label} ${next ? 'diaktifkan' : 'dinonaktifkan'} (belum disimpan).`,
                     );
@@ -335,5 +429,5 @@ export function StatusToggle({
 }
 
 export function RowActions({ children }: { children: ReactNode }) {
-    return <div className="flex items-center gap-1">{children}</div>;
+    return <div className="flex flex-wrap items-center gap-1">{children}</div>;
 }

@@ -67,6 +67,31 @@ class InvestaApi
     }
 
     /**
+     * Send a change to the backend. Its answer is usually empty, so only
+     * failures matter.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function write(string $path, array $data): void
+    {
+        $this->post($path, $data);
+    }
+
+    /**
+     * For changes the backend only serves over GET, with an empty answer
+     * (e.g. `admin/peserta/UpdateStatus/{status}/{uid}`).
+     */
+    public function writeViaGet(string $path): void
+    {
+        $this->send(fn () => $this->request()->get($path));
+    }
+
+    public function delete(string $path): void
+    {
+        $this->send(fn () => $this->request()->delete($path));
+    }
+
+    /**
      * The rows of a response: the response itself when it is a plain list,
      * otherwise the list under `$key` (usually `data`). Anything that is not
      * a row is skipped.
@@ -93,6 +118,11 @@ class InvestaApi
     public function cached(string $key, int $seconds, Closure $callback): mixed
     {
         return Cache::remember("investa-api:{$key}", $seconds, $callback);
+    }
+
+    public function forget(string $key): void
+    {
+        Cache::forget("investa-api:{$key}");
     }
 
     /**

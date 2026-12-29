@@ -20,7 +20,8 @@ class InvestaDirectory
     ) {}
 
     /**
-     * Every registered participant, newest first. The backend row also holds
+     * Every registered participant, newest first as the backend sends them.
+     * Do not sort by `registeredAt` as text: its day has no leading zero. The row also holds
      * the password hash, verification code, address, phone and e-mail; none of
      * those are kept.
      *
@@ -46,11 +47,17 @@ class InvestaDirectory
                     'registered' => ApiFormat::date($row['tgl_daftar']),
                     'status' => $row['statusaktif'] === 'YES' ? 'aktif' : 'nonaktif',
                 ])
-                ->sortByDesc('registeredAt')
-                ->values()
                 ->all();
         });
 
         return collect($rows);
+    }
+
+    /**
+     * Call after changing a participant, so the lists show it at once.
+     */
+    public function forgetParticipants(): void
+    {
+        $this->api->forget('participants');
     }
 }

@@ -2,6 +2,7 @@ package laporan
 
 import (
 	"context"
+	"net/http/httptest"
 	"testing"
 
 	"api-investalearning-go/internal/row"
@@ -10,9 +11,11 @@ import (
 type repoPalsu struct {
 	Repository
 	berjalan int64
+	saring   Saring
 }
 
-func (r *repoPalsu) DaftarTryout(context.Context, int) (row.Page, error) {
+func (r *repoPalsu) DaftarTryout(_ context.Context, _ int, f Saring) (row.Page, error) {
+	r.saring = f
 	return row.Page{Data: []row.Row{{"noujian": "U1", "status": "AKTIF"}, {"noujian": "U2", "status": "SELESAI"}}}, nil
 }
 func (r *repoPalsu) Jawaban(context.Context, []string) ([]row.Row, error) {
@@ -30,7 +33,7 @@ func (r *repoPalsu) JumlahBerjalan(context.Context, Paket) (int64, error)     { 
 func (r *repoPalsu) JawabanPerSoal(context.Context, Paket) ([]row.Row, error) { return nil, nil }
 
 func TestDaftarTryoutMenyembunyikanKunci(t *testing.T) {
-	p, err := NewService(&repoPalsu{}).DaftarTryout(context.Background(), 1)
+	p, err := NewService(&repoPalsu{}).DaftarTryout(context.Background(), 1, Saring{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,6 +49,19 @@ func TestDaftarTryoutMenyembunyikanKunci(t *testing.T) {
 	}
 	if _, ada := p.Data[0]["status"]; ada {
 		t.Error("status ikut dikirim")
+	}
+}
+
+func TestSaringanDaftarTryoutDariQuery(t *testing.T) {
+	for query, want := range map[string]Saring{
+		"": {},
+		"?q=siti&jenis_ujian=1&kelas=I&urut=-nama": {Kata: "siti", JenisUjian: "1", Kelas: "I", Urut: "-nama"},
+	} {
+		repo := &repoPalsu{}
+		r := httptest.NewRequest("GET", "/api/migrasi/admin/hasil/ujian/tampil/1"+query, nil)
+		if err := NewHandler(NewService(repo)).tampilHasilUjian(httptest.NewRecorder(), r); err != nil || repo.saring != want {
+			t.Errorf("%q: %+v (%v)", query, repo.saring, err)
+		}
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // data zona waktu ikut di binary, tidak bergantung pada server
 
 	"gorm.io/gorm"
 
@@ -29,6 +30,16 @@ import (
 	"api-investalearning-go/internal/ujian"
 	"api-investalearning-go/internal/vidcon"
 )
+
+// Jam di database adalah WIB tanpa keterangan zona. Zonanya ditetapkan di sini supaya setelan TZ
+// server (sering UTC) tidak menggeser jam yang dibaca, ditulis, dan ditampilkan.
+func init() {
+	wib, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		log.Fatalf("zona waktu: %v", err)
+	}
+	time.Local = wib
+}
 
 func main() {
 	cfg, err := config.Load()

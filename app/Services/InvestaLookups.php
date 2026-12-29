@@ -44,6 +44,14 @@ class InvestaLookups
     }
 
     /**
+     * Call after changing a subject, so other pages show the new name.
+     */
+    public function forgetSubjects(): void
+    {
+        $this->api->forget('lookup:subjects');
+    }
+
+    /**
      * Turns an id => label map into select options for the frontend.
      *
      * @param  array<int|string, string>  $map

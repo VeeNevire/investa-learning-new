@@ -41,7 +41,7 @@ class ApiFormat
         }
 
         // Month names follow the app locale (APP_LOCALE=id).
-        return $date->translatedFormat($withTime ? 'j M Y, H:i' : 'j M Y');
+        return $date->translatedFormat($withTime ? 'j M Y, H:i \W\I\B' : 'j M Y');
     }
 
     /**

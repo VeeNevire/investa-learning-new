@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { mainSections, systemSection } from '@/components/admin/admin-nav';
 import type { NavGroup, NavSection } from '@/components/admin/admin-nav';
 import Icon from '@/components/admin/icon';
-import { DEMO_TOAST_EVENT } from '@/components/admin/ui';
+import { TOAST_EVENT } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { destroy as adminLogout } from '@/actions/App/Http/Controllers/Admin/AdminAuthController';
@@ -28,10 +28,10 @@ export default function AdminLayout({
             timer = window.setTimeout(() => setToast(null), 2500);
         };
 
-        window.addEventListener(DEMO_TOAST_EVENT, onToast);
+        window.addEventListener(TOAST_EVENT, onToast);
 
         return () => {
-            window.removeEventListener(DEMO_TOAST_EVENT, onToast);
+            window.removeEventListener(TOAST_EVENT, onToast);
             window.clearTimeout(timer);
         };
     }, []);

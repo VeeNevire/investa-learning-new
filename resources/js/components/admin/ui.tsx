@@ -1,19 +1,28 @@
-import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Icon from '@/components/admin/icon';
 import type { IconName } from '@/components/admin/icon';
 import { cn } from '@/lib/utils';
 
-export const DEMO_TOAST_EVENT = 'admin-demo-toast';
+export const TOAST_EVENT = 'admin-toast';
 
-// Saving, editing and deleting are not connected to the backend yet, so those
-// actions only show a notice.
+export function toast(message: string) {
+    window.dispatchEvent(
+        new CustomEvent<string>(TOAST_EVENT, { detail: message }),
+    );
+}
+
+// Admins may change data, coordinators only read. The server checks it too.
+export function useCanEdit() {
+    return usePage().props.admin?.access === 'Admin';
+}
+
+// For actions that are not connected to the backend yet.
 export function demoToast(
     message = 'Belum tersambung: perubahan tidak disimpan.',
 ) {
-    window.dispatchEvent(
-        new CustomEvent<string>(DEMO_TOAST_EVENT, { detail: message }),
-    );
+    toast(message);
 }
 
 export function Card({
@@ -46,6 +55,32 @@ export function Card({
             )}
             {children}
         </section>
+    );
+}
+
+// Modal form. Escape, or removing it from the page, closes it.
+export function Dialog({
+    label,
+    onClose,
+    children,
+}: {
+    label: string;
+    onClose: () => void;
+    children: ReactNode;
+}) {
+    const dialog = useRef<HTMLDialogElement>(null);
+
+    useEffect(() => dialog.current?.showModal(), []);
+
+    return (
+        <dialog
+            ref={dialog}
+            onClose={onClose}
+            aria-label={label}
+            className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-white p-5 text-ink shadow-floating backdrop:bg-ink/40"
+        >
+            {children}
+        </dialog>
     );
 }
 
@@ -256,11 +291,13 @@ export const fieldClass =
 export function FormField({
     label,
     hint,
+    error,
     className,
     children,
 }: {
     label: string;
     hint?: string;
+    error?: string;
     className?: string;
     children: ReactNode;
 }) {
@@ -273,6 +310,11 @@ export function FormField({
             {hint && (
                 <span className="mt-1 block text-xs text-slate-400">
                     {hint}
+                </span>
+            )}
+            {error && (
+                <span role="alert" className="mt-1 block text-xs text-red-600">
+                    {error}
                 </span>
             )}
         </label>

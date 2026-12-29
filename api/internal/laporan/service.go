@@ -36,7 +36,7 @@ type Repository interface {
 	NilaiUjian(ctx context.Context, uid, jenis string) ([]row.Row, error)
 
 	// Hasil tryout untuk admin
-	DaftarTryout(ctx context.Context, page int) (row.Page, error)
+	DaftarTryout(ctx context.Context, page int, f Saring) (row.Page, error)
 	Tryout(ctx context.Context, noujian string) (row.Row, error)
 	Jawaban(ctx context.Context, noujian []string) ([]row.Row, error)
 	SoalTerjawab(ctx context.Context, noujian string) ([]row.Row, error)
@@ -52,6 +52,14 @@ type Repository interface {
 	JumlahAkses(ctx context.Context, m Masa) ([]row.Row, error)
 	JumlahPengunjung(ctx context.Context, m Masa) ([]row.Row, error)
 	Pengunjung(ctx context.Context, kategori string) ([]row.Row, error)
+}
+
+// Saring membatasi daftar tryout untuk admin. Kolom kosong tidak membatasi apa pun.
+type Saring struct {
+	Kata       string // bagian dari nomor ujian, uid, nama peserta, atau nama pelajaran
+	JenisUjian string
+	Kelas      string
+	Urut       string // kunci urutTryout; awalan "-" berarti dari yang terbesar
 }
 
 // Paket menentukan satu paket tryout. Ke adalah percobaan keberapa.
@@ -372,8 +380,8 @@ func grafik(label string, nilai []any, warna any) row.Row {
 
 // DaftarTryout berisi satu halaman tryout beserta semua jawabannya. Kunci tryout yang belum selesai
 // dikosongkan; key-nya tetap ada supaya bentuknya sama.
-func (s *Service) DaftarTryout(ctx context.Context, page int) (row.Page, error) {
-	p, err := s.Repository.DaftarTryout(ctx, page)
+func (s *Service) DaftarTryout(ctx context.Context, page int, f Saring) (row.Page, error) {
+	p, err := s.Repository.DaftarTryout(ctx, page, f)
 	if err != nil || len(p.Data) == 0 {
 		return p, err
 	}

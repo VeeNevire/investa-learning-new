@@ -198,3 +198,26 @@ func TestSaveCardTidakMengosongkanPassword(t *testing.T) {
 		t.Errorf("%v (%v)", repo.updated, err)
 	}
 }
+
+// API lama menulis 14:53 sebagai 02:53 tanpa AM/PM.
+func TestSessionsJam24HanyaJikaDiminta(t *testing.T) {
+	baca := func(jam24 bool) row.Row {
+		rows, err := NewService(sesiRepo{}).Sessions(context.Background(), "UID1", jam24)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows[0]
+	}
+	if r := baca(true); r["mulai"] != "2026-09-21 14:53:09" || r["start_time"] != "21-09-2026 02:53:09" {
+		t.Errorf("jam24: %v", r)
+	}
+	if r := baca(false); r["mulai"] != nil {
+		t.Errorf("tanpa jam24 bentuknya harus sama dengan API lama: %v", r)
+	}
+}
+
+type sesiRepo struct{ Repository }
+
+func (sesiRepo) Sessions(context.Context, string) ([]row.Row, error) {
+	return []row.Row{{"start_time": "2026-09-21 14:53:09", "end_time": nil}}, nil
+}

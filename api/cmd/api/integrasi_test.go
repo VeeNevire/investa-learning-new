@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -48,6 +49,13 @@ func buka(t *testing.T) (*gorm.DB, *httpx.Router) {
 	bersihkan()
 	t.Cleanup(bersihkan)
 	return db, routes(config.Config{}, db)
+}
+
+// Jalankan juga dengan TZ=UTC: jam harus tetap WIB di server mana pun.
+func TestJamSelaluWIB(t *testing.T) {
+	if got := time.Unix(0, 0).Format("15:04 MST"); got != "07:00 WIB" {
+		t.Errorf("jam 00:00 UTC ditulis %s, harusnya 07:00 WIB", got)
+	}
 }
 
 func jalankan(t *testing.T, db *gorm.DB, sql string, args ...any) {
@@ -114,8 +122,26 @@ func TestUjianDanLaporan(t *testing.T) {
 		t.Fatal("tryout uji tidak ada di daftar")
 		return ""
 	}
+	jalankan(t, db, "INSERT INTO soal (kd_soal, kd_soal_statis, soal, kunci) VALUES ('ZZ9', 'ZZC1', 'x', 'A')")
+	harus("DELETE", "admin/bank/soal/delete/ZZ9", 204)
+	harus("DELETE", "admin/bank/soal/delete/ZZ1", 409) // ada di paket
+	harus("DELETE", "admin/bank/soal/delete/ZZ4", 409) // hanya ada di ujian peserta
+	if n := nilai(t, db, "SELECT COUNT(*) AS n FROM soal WHERE kd_soal LIKE 'ZZ%'"); n != "4" {
+		t.Errorf("soal uji tersisa %s, harusnya 4", n)
+	}
+
 	if body := barisDaftar(); strings.Contains(body, `"kunci":"A"`) || !strings.Contains(body, `{"kunci":null}`) {
 		t.Errorf("daftar tryout berjalan: %s", body)
+	}
+
+	for saring, ada := range map[string]bool{
+		"q=ZZ000001&jenis_ujian=1&kelas=I": true, "q=TryOut+Uji": true,
+		"urut=-noujian": true, "urut=noujian": false, "q=ZZ000001&urut=-nilai": true, "q=ZZ000001&urut=1;DROP": true,
+		"q=ZZ000001&kelas=II": false, "q=ZZ000001&jenis_ujian=2": false, "q=ZZ%25": false, "q=ZZ_00001": false,
+	} {
+		if body := harus("GET", "admin/hasil/ujian/tampil/1?"+saring, 200); strings.Contains(body, "ZZ000001") != ada {
+			t.Errorf("saringan %s: harusnya ada=%v", saring, ada)
+		}
 	}
 
 	for soal, jawab := range map[string]string{"ZZ1": "A", "ZZ2": "B", "ZZ3": "A"} {

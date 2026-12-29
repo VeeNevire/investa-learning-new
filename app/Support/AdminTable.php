@@ -24,6 +24,19 @@ class AdminTable
     }
 
     /**
+     * The sort order (`?urut=`): a row key from `$allowed`, with `-` in front
+     * for largest or Z first, or '' for the default order.
+     *
+     * @param  list<string>  $allowed
+     */
+    public static function sort(Request $request, array $allowed): string
+    {
+        $sort = $request->string('urut')->toString();
+
+        return in_array(preg_replace('/^-/', '', $sort), $allowed, true) ? $sort : '';
+    }
+
+    /**
      * For endpoints the backend already pages, e.g. `.../ListPelajaran/{page}`,
      * which answer `{total, perPage, page, lastPage, data}`.
      *
@@ -53,6 +66,7 @@ class AdminTable
      * @param  Collection<array-key, TRow>  $rows  mapped rows
      * @param  list<string>  $search  row keys `?q=` looks in
      * @param  list<string>  $filters  row keys that may be filtered by exact value, read from the query string under the same name
+     * @param  list<string>  $sorts  row keys `?urut=` may sort by, dots reach into nested values
      * @return array<string, mixed>
      */
     public static function fromCollection(
@@ -61,6 +75,7 @@ class AdminTable
         array $search = [],
         array $filters = [],
         int $perPage = self::PER_PAGE,
+        array $sorts = [],
     ): array {
         $keyword = Str::lower(trim($request->string('q')->toString()));
         $query = array_filter(['q' => $keyword]);
@@ -77,6 +92,13 @@ class AdminTable
                 $query[$key] = $value;
                 $rows = $rows->filter(fn (array $row) => (string) ($row[$key] ?? '') === $value);
             }
+        }
+
+        $sort = self::sort($request, $sorts);
+
+        if ($sort !== '') {
+            $query['urut'] = $sort;
+            $rows = $rows->sortBy(ltrim($sort, '-'), SORT_NATURAL | SORT_FLAG_CASE, str_starts_with($sort, '-'));
         }
 
         $total = $rows->count();

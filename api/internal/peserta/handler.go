@@ -95,7 +95,7 @@ func (h *Handler) updateStatus(w http.ResponseWriter, r *http.Request) error {
 
 func (h *Handler) sessions(w http.ResponseWriter, r *http.Request) error {
 	uid := r.PathValue("uid")
-	rows, err := h.svc.Sessions(r.Context(), uid)
+	rows, err := h.svc.Sessions(r.Context(), uid, r.URL.Query().Get("jam24") == "1")
 	if err != nil {
 		return err
 	}

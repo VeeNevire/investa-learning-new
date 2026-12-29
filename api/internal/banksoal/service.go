@@ -70,6 +70,8 @@ type Repository interface {
 	InsertSoal(ctx context.Context, soal Kolom) error
 	UpdateSoal(ctx context.Context, kd string, soal Kolom) error
 	DeleteSoal(ctx context.Context, kd string) error
+	// SoalDipakai melaporkan apakah soal ada di paket atau pernah keluar di ujian peserta.
+	SoalDipakai(ctx context.Context, kd string) (bool, error)
 
 	RekapPaket(ctx context.Context, t Tabel) ([]row.Row, error)
 	PageIsiPaket(ctx context.Context, t Tabel, p Paket, page int) (row.Page, error)

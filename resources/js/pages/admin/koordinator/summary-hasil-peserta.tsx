@@ -1,14 +1,46 @@
-import LegacyReport from '@/components/admin/legacy-report';
-import AdminLayout from '@/layouts/admin-layout';
+import { Mono } from '@/components/admin/cells';
+import CoordinatorReport, {
+    nameColumn,
+} from '@/components/admin/coordinator-report';
+import type { CoordinatorReportProps } from '@/components/admin/coordinator-report';
 
-export default function SummaryHasilPeserta({
-    reportUrl,
-}: {
-    reportUrl: string;
-}) {
+type Row = {
+    key: number;
+    uid: string;
+    name: string;
+    exam: string;
+    attempt: number;
+    score: number | null;
+};
+
+export default function SummaryHasilPeserta(
+    props: CoordinatorReportProps<Row>,
+) {
     return (
-        <AdminLayout title="Summary Hasil Peserta">
-            <LegacyReport title="Summary Hasil Peserta" reportUrl={reportUrl} />
-        </AdminLayout>
+        <CoordinatorReport
+            {...props}
+            title="Summary Hasil Peserta"
+            description="Nilai semua TryOut yang selesai. Peserta yang belum menyelesaikan TryOut tidak tampil."
+            columns={[
+                nameColumn,
+                {
+                    label: 'UID',
+                    sort: 'uid',
+                    render: (row) => <Mono>{row.uid}</Mono>,
+                },
+                { label: 'TryOut', sort: 'exam', render: (row) => row.exam },
+                { label: 'Ke', sort: 'attempt', render: (row) => row.attempt },
+                {
+                    label: 'Nilai',
+                    sort: 'score',
+                    render: (row) => (
+                        <span className="font-bold text-ink tabular-nums">
+                            {row.score ?? '-'}
+                        </span>
+                    ),
+                },
+            ]}
+            rowKey={(row) => String(row.key)}
+        />
     );
 }

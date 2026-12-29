@@ -1,13 +1,15 @@
 <?php
 
+use App\Support\ApiFormat;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // Endpoints the admin pages read with POST. They only look data up.
-const READ_POSTS = ['admin/bank/soal/ListSoal/', 'admin/data/soal/DataSoal', 'admin/hasil/ujian/tryout/detail'];
+const READ_POSTS = ['admin/bank/soal/ListSoal/', 'admin/data/soal/DataSoal', 'admin/data/soal/allSoal', 'admin/hasil/ujian/tryout/detail'];
 
 function paged(array $rows, int $total = 0, int $perPage = 20): array
 {
@@ -59,7 +61,32 @@ beforeEach(function () {
     Http::fake([
         '*/admin/data/soal/JenisUjian' => Http::response([['jenis_ujian_id' => 1, 'jenis_ujian_desc' => 'WPPE']]),
         '*/admin/data/soal/Kelas' => Http::response([['kelas_id' => 'I', 'kelas_desc' => 'Biasa']]),
-        '*/admin/data/soal/MateriPelajaran' => Http::response([['kd_pelajaran' => 'P001', 'nm_pelajaran' => 'Latihan WPPE']]),
+        '*/admin/data/soal/MateriPelajaran' => Http::response([
+            ['kd_pelajaran' => 'P001', 'nm_pelajaran' => 'Latihan WPPE', 'status_pelajaran' => 1],
+            ['kd_pelajaran' => 'P002', 'nm_pelajaran' => 'TryOut WMI', 'status_pelajaran' => 0],
+        ]),
+        '*/admin/pelajaran/StorePelajaran' => Http::response(['kd_pelajaran' => 'P087']),
+        '*/admin/pelajaran/UpdatePelajaran' => Http::response(null, 204),
+        '*/admin/pelajaran/UpdateStatus' => Http::response(null, 204),
+        '*/admin/sertifikat/koordinator' => Http::response(['data' => [['id' => 'PDG002', 'nama' => 'Budi'], ['id' => 'PDG001', 'nama' => 'Ani']]]),
+        '*/home/koor/MateriTopik/*' => Http::response(['data' => ['field' => ['AKF', 'ETK'], 'jumlah' => 2, 'data' => [
+            ['idg' => 'PDG001', 'uid' => 'UID1', 'nama' => 'Siti', 'kd_soal_statis' => [3, 1], 'total_nilai' => 4],
+            ['idg' => 'PDG001', 'uid' => 'UID2', 'nama' => 'Rudi', 'kd_soal_statis' => [0, 0], 'total_nilai' => 0],
+        ]]]),
+        '*/home/koor/MateritopikDetail/*' => Http::response(['data' => [
+            ['idg' => 'PDG001', 'uid' => 'UID1', 'nama' => 'Siti', 'kd_soal_statis' => ['AKF', 'ETK'], 'data' => [[
+                'noujian' => 'U1', 'uid' => 'UID1', 'nm_pelajaran' => 'TryOut WMI', 'jenis' => 'tryout', 'ujianke' => 1,
+                'tanggal' => '2026-10-15 12:52:41', 'kd_soal_statis' => [3, 1], 'total_nilai' => 4,
+            ]]],
+            ['idg' => 'PDG001', 'uid' => 'UID2', 'nama' => 'Rudi', 'kd_soal_statis' => ['AKF', 'ETK'], 'data' => []],
+        ]]),
+        '*/home/koor/SumHasil/*' => Http::response(['data' => [
+            ['idg' => 'PDG001', 'uid' => 'UID1', 'nama' => 'Siti', 'hasil' => [
+                ['uid' => 'UID1', 'nm_pelajaran' => 'TryOut WMI', 'ujianke' => 2, 'nilai' => null],
+                ['uid' => 'UID1', 'nm_pelajaran' => 'TryOut WMI', 'ujianke' => 1, 'nilai' => 70],
+            ]],
+            ['idg' => 'PDG001', 'uid' => 'UID2', 'nama' => 'Rudi', 'hasil' => []],
+        ]]),
         '*/admin/peserta/ListPeserta' => Http::response([
             'data' => [],
             'dataku' => [
@@ -68,6 +95,12 @@ beforeEach(function () {
                 ...array_map(fn ($n) => participant($n), range(3, 25)),
             ],
         ]),
+        '*/admin/peserta/UpdatePeserta' => Http::response(null, 204),
+        '*/admin/peserta/UpdateStatus/*' => Http::response(null, 204),
+        '*/admin/peserta/LogPeserta/UID1?jam24=1' => Http::response(['data' => [
+            ['id' => 9, 'uid' => 'UID1', 'start_time' => '21-09-2026 02:53:09', 'mulai' => '2026-09-21 14:53:09', 'end_time' => '21-09-2026 03:08:09', 'jam' => 0, 'menit' => 15, 'detik' => 0, 'IP' => '10.0.0.1'],
+            ['id' => 8, 'uid' => 'UID1', 'start_time' => '20-09-2026 08:00:00', 'end_time' => 'Invalid date', 'jam' => null, 'menit' => null, 'detik' => null, 'IP' => null],
+        ], 'jam' => 1, 'menit' => 75, 'detik' => 30]),
         '*/admin/peserta/background' => Http::response(['data' => [['id' => 1, 'uid_peserta' => 'UID1', 'instansi' => 'UNY', 'image' => 'card.png']]]),
         '*/admin/pelajaran/ListPelajaran/*' => Http::response(paged([['kd_pelajaran' => 'P001', 'nm_pelajaran' => 'Latihan WPPE', 'status_pelajaran' => 1]], 86)),
         '*/admin/pelajaran/detail/ListDetail/*' => Http::response([[
@@ -84,9 +117,27 @@ beforeEach(function () {
             'kd_soal' => 'S1', 'kd_soal_statis' => 'AKF1', 'soal' => '<p>Berapa <b>beta</b>?</p>',
             'kunci' => 'B', 'keterangan' => 'BUKU 1',
         ]], 4156, 35)),
+        '*/admin/bank/soal/EditSoal/S1' => Http::response([
+            'kd_soal' => 'S1', 'kd_soal_statis' => 'AKF1', 'soal' => '<p>Berapa <b>beta</b>?</p>',
+            'pil_a' => '1', 'pil_b' => '2', 'pil_c' => null, 'pil_d' => null, 'pil_e' => '', 'kunci' => 'B',
+            'solusi' => null, 'keterangan' => 'BUKU 1',
+        ]),
+        '*/admin/bank/soal/StoreSoal' => Http::response(null, 204),
+        '*/admin/bank/soal/UpdateSoal' => Http::response(null, 204),
+        '*/admin/bank/soal/delete/S1' => Http::response(['message' => 'Soal masih dipakai'], 409),
+        '*/admin/bank/soal/delete/*' => Http::response(null, 204),
+        '*/admin/data/soal/allSoal' => Http::response([
+            'data' => [
+                ['kd_soal' => 'S2', 'kd_soal_statis' => 'AKF2', 'soal_len' => '<p>Dua</p>...'],
+                ['kd_soal' => 'S3', 'kd_soal_statis' => 'ETK1', 'soal_len' => 'Tiga...'],
+            ],
+            'soal' => [['kd_soal' => 'S1', 'waktu' => 45]],
+        ]),
+        '*/admin/data/soal/tambahSoal' => Http::response(null, 204),
+        '*/admin/pelajaran/detail/DeleteSoalLatihan' => Http::response(null, 204),
         '*/admin/data/soal/DataSoal' => Http::response(['data' => [[
-            'kd_soal' => 'S1', 'kd_soal_statis' => 'AKF1', 'no_urut' => 1, 'soal_len' => '<p>Soal</p>', 'kunci' => 'A', 'waktu' => 1,
-        ]], 'waktu' => 0]),
+            'kd_soal_latihan' => 'L1', 'kd_soal_ujian' => 'L1', 'kd_soal' => 'S1', 'kd_soal_statis' => 'AKF1', 'no_urut' => 7, 'soal_len' => '<p>Soal</p>', 'kunci' => 'A', 'waktu' => 45,
+        ]], 'waktu' => 45]),
         '*/admin/hasil/ujian/tampil/*' => Http::response(paged([$result], 8923, 30)),
         '*/admin/hasil/ujian/tryout/tampil/*' => Http::response([['kd_pelajaran' => 'P029', 'kelas' => 'II', 'jenis_ujian' => 3, 'nm_pelajaran' => 'TryOut WMI-A-01']]),
         '*/admin/hasil/ujian/tryout/detail' => Http::response([[
@@ -208,6 +259,106 @@ test('participants are searched, filtered and paged on the server', function () 
         );
 });
 
+test('participants keep the order of the backend and sort by every column', function (array $query, string $first, string $last) {
+    // The first fake that matches wins, so the shared list has to go.
+    Http::swap((new Factory)->fake([
+        '*/admin/peserta/ListPeserta' => Http::response(['dataku' => [
+            participant(15, ['tgl_daftar' => '2026-10-15 01:00:00', 'nama' => 'Budi']),
+            participant(5, ['tgl_daftar' => '2026-10-5 01:00:00', 'nama' => 'ani', 'statusaktif' => 'NO']),
+            participant(30, ['tgl_daftar' => '2026-09-30 01:00:00', 'nama' => 'Citra']),
+        ]]),
+        '*' => Http::response([]),
+    ]));
+
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.data-peserta', $query))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('table.rows.0.uid', $first)
+            ->where('table.rows.2.uid', $last)
+        );
+})->with([
+    'newest first' => [[], 'UID15', 'UID30'],
+    'oldest first' => [['urut' => 'registeredAt'], 'UID30', 'UID15'],
+    'name A-Z' => [['urut' => 'name'], 'UID5', 'UID30'],
+    'name Z-A' => [['urut' => '-name'], 'UID30', 'UID5'],
+    'uid' => [['urut' => 'uid'], 'UID5', 'UID30'],
+    'status' => [['urut' => '-status'], 'UID5', 'UID30'],
+]);
+
+test('admins change and switch participants', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->patch(route('admin.data-peserta.update', 'UID1'), ['name' => 'Nama Baru', 'institution' => '', 'examId' => '1', 'classId' => 'I'])
+        ->assertSessionHasNoErrors();
+    $this->patch(route('admin.data-peserta.status', 'UID1'), ['active' => false])->assertSessionHasNoErrors();
+
+    // Contact data and the password are left out, so the backend keeps them.
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'UpdatePeserta')
+        && $request->data() == ['uid' => 'UID1', 'nama' => 'Nama Baru', 'institusi' => '', 'jenis_ujian' => '1', 'kelas' => 'I']);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'admin/peserta/UpdateStatus/NO/UID1'));
+});
+
+test('the participant list is read again after a change', function () {
+    $reads = fn () => Http::recorded(fn (Request $request) => str_ends_with($request->url(), 'ListPeserta'))->count();
+
+    $this->withSession(['admin' => $this->admin])->get(route('admin.data-peserta'));
+    $this->get(route('admin.data-peserta'));
+    expect($reads())->toBe(1);
+
+    $this->patch(route('admin.data-peserta.status', 'UID1'), ['active' => true]);
+    $this->get(route('admin.data-peserta'));
+    expect($reads())->toBe(2);
+});
+
+test('the participant log shows the 24-hour start in WIB', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.data-peserta.log', 'UID1'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/peserta/log-peserta')
+            ->where('participant', ['uid' => 'UID1', 'name' => 'Peserta 1'])
+            ->where('total', '2 jam 15 menit 30 detik')
+            ->where('table.rows.0.started', '21 Sep 2026, 14:53 WIB')
+            ->where('table.rows.0.duration', '0 jam 15 menit 0 detik')
+            // Older backends send an ambiguous hour, so only the date is shown.
+            ->where('table.rows.1.started', '20 Sep 2026')
+            ->where('table.rows.1.duration', null)
+        );
+    $this->get(route('admin.data-peserta.log', 'UID999'))->assertNotFound();
+
+    expect(config('app.timezone'))->toBe('Asia/Jakarta')
+        ->and(ApiFormat::date('2020-08-09T17:30:00.000Z', withTime: true))->toBe('10 Agt 2020, 00:30 WIB');
+});
+
+test('the participant export holds the filtered rows as text', function () {
+    $response = $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.data-peserta.excel', ['status' => 'nonaktif']))
+        ->assertOk()
+        ->assertDownload('peserta-'.now()->format('Y-m-d').'.xlsx');
+
+    $zip = new ZipArchive;
+    $zip->open($response->getFile()->getPathname());
+    $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+
+    expect(substr_count($sheet, '<row>'))->toBe(2)
+        ->and($sheet)->toContain('Siti Aminah')
+        ->not->toContain('example.com')
+        ->not->toContain('0812000000')
+        ->not->toContain('secret');
+});
+
+test('invalid participant data and coordinators change nothing', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->patch(route('admin.data-peserta.update', 'UID1'), ['name' => '', 'examId' => '99', 'classId' => 'X'])
+        ->assertSessionHasErrors(['name', 'examId', 'classId']);
+
+    $this->withSession(['admin' => ['access' => 'Koordinator'] + $this->admin]);
+    $this->patch(route('admin.data-peserta.update', 'UID1'))->assertForbidden();
+    $this->patch(route('admin.data-peserta.status', 'UID1'), ['active' => false])->assertForbidden();
+    $this->get(route('admin.data-peserta.log', 'UID1'))->assertForbidden();
+    $this->get(route('admin.data-peserta.excel'))->assertForbidden();
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'Update'));
+});
+
 test('dashboard summaries load after the page', function () {
     $this->withSession(['admin' => $this->admin])
         ->get(route('admin.dashboard'))
@@ -253,6 +404,190 @@ test('exam results are scored from the answers', function () {
             ->where('table.rows.0.passed', true)
             ->missing('table.rows.0.nilai')
         );
+});
+
+test('exam results are filtered and sorted by the backend', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.informasi-hasil', ['q' => 'Siti', 'examId' => '1', 'classId' => 'I', 'urut' => '-name', 'page' => 2]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('table.query', ['q' => 'Siti', 'examId' => '1', 'classId' => 'I', 'urut' => '-name'])
+            ->has('examOptions', 1)
+        );
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'admin/hasil/ujian/tampil/2?')
+        && $request->data() === ['q' => 'Siti', 'jenis_ujian' => '1', 'kelas' => 'I', 'urut' => '-nama']);
+});
+
+test('subjects are filtered and sorted', function (array $query, array $codes) {
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.data-pelajaran', $query))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('table.rows', fn ($rows) => $rows->pluck('code')->all() === $codes)
+        );
+})->with([
+    [[], ['P002', 'P001']],
+    [['urut' => 'name'], ['P001', 'P002']],
+    [['urut' => '-name'], ['P002', 'P001']],
+    [['urut' => 'password'], ['P002', 'P001']],
+    [['status' => 'aktif'], ['P001']],
+    [['q' => 'wmi'], ['P002']],
+]);
+
+test('admins add, rename and switch subjects', function () {
+    $this->withSession(['admin' => $this->admin])->from(route('admin.data-pelajaran', ['urut' => 'name']));
+
+    $this->patch(route('admin.data-pelajaran.rename', 'P001'), ['name' => 'Latihan Baru'])
+        ->assertRedirect(route('admin.data-pelajaran', ['urut' => 'name']));
+    $this->patch(route('admin.data-pelajaran.status', 'P001'), ['active' => false])->assertRedirect();
+    $this->post(route('admin.data-pelajaran.store'), ['name' => 'TryOut Baru'])
+        ->assertRedirect(route('admin.data-pelajaran'));
+
+    foreach ([
+        'UpdatePelajaran' => ['kd_pelajaran' => 'P001', 'nm_pelajaran' => 'Latihan Baru'],
+        'UpdateStatus' => ['kd_pelajaran' => 'P001', 'status' => 0],
+        'StorePelajaran' => ['kd_pelajaran' => 'P087', 'nm_pelajaran' => 'TryOut Baru'],
+    ] as $endpoint => $data) {
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), $endpoint) && $request->data() == $data);
+    }
+});
+
+test('a subject is not sent without a name, by a coordinator, or reported saved when the backend fails', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->patch(route('admin.data-pelajaran.rename', 'P001'), ['name' => ' '])
+        ->assertSessionHasErrors('name');
+    $this->withSession(['admin' => ['access' => 'Koordinator'] + $this->admin])
+        ->patch(route('admin.data-pelajaran.rename', 'P001'), ['name' => 'Baru'])
+        ->assertForbidden();
+
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST');
+
+    Http::fake(['*' => fn () => throw new ConnectionException('timeout')]);
+    $this->withSession(['admin' => $this->admin])
+        ->patch(route('admin.data-pelajaran.status', 'P001'), ['active' => true])
+        ->assertSessionHasErrors('active');
+});
+
+test('admins add, change and delete questions', function () {
+    $form = ['staticCode' => 'AKF2', 'text' => '<b>Baru</b>', 'a' => '1', 'b' => '2', 'answer' => 'B'];
+    $sent = [
+        'kd_soal_statis' => 'AKF2', 'soal' => '<b>Baru</b>', 'pil_a' => '1', 'pil_b' => '2', 'pil_c' => '',
+        'pil_d' => '', 'pil_e' => '', 'kunci' => 'B', 'solusi' => '', 'keterangan' => '',
+    ];
+
+    $this->withSession(['admin' => $this->admin])
+        ->post(route('admin.data-soal.store'), $form)
+        ->assertRedirect(route('admin.data-soal', ['kelompok' => 'AKF']));
+    $this->get(route('admin.data-soal.edit', ['code' => 'S1', 'page' => 3]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/bank-soal/ubah-soal')
+            ->where('question.text', '<p>Berapa <b>beta</b>?</p>')
+            ->where('question.c', '')
+            ->where('query', ['page' => '3'])
+        );
+    $this->put(route('admin.data-soal.update', ['code' => 'S1', 'page' => 3]), $form)
+        ->assertRedirect(route('admin.data-soal', ['page' => 3]));
+    $this->delete(route('admin.data-soal.destroy', 'S2'))->assertSessionHasNoErrors();
+    $this->delete(route('admin.data-soal.destroy', 'S1'))
+        ->assertSessionHasErrors(['delete' => 'Soal S1 sudah dipakai di paket atau ujian, jadi tidak bisa dihapus.']);
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'StoreSoal') && $request->data() == [...$sent, 'status_soal' => 1]);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'UpdateSoal') && $request->data() == [...$sent, 'kd_soal' => 'S1']);
+    // Older backends only know the unconditional GET, so this must stay DELETE.
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'delete/S2') && $request->method() === 'DELETE');
+});
+
+test('questions are added to and taken out of a package', function () {
+    $package = ['pelajaran' => 'P001', 'jenis' => '1', 'kelas' => 'I'];
+
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.paket-soal.choose', ['kind' => 'latihan', 'group' => 'ETK', ...$package]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/bank-soal/pilih-soal')
+            ->where('packageName', 'Latihan WPPE, WPPE, Biasa')
+            ->where('minutes', 45)
+            ->where('table.rows', [['code' => 'S3', 'staticCode' => 'ETK1', 'group' => 'ETK', 'text' => 'Tiga...']])
+            ->where('table.query', ['group' => 'ETK', ...$package])
+            ->where('groupOptions', ['AKF', 'ETK'])
+        );
+
+    // The package already runs 45 minutes and ends at number 7.
+    $this->post(route('admin.paket-soal.attach', ['kind' => 'latihan', ...$package]), ['codes' => ['S2', 'S3'], 'minutes' => 90])
+        ->assertRedirect(route('admin.soal-latihan', $package));
+    $this->delete(route('admin.paket-soal.detach', ['kind' => 'tryout', 'entry' => 'L1', 'code' => 'S1']))->assertSessionHasNoErrors();
+
+    foreach (['S2' => 8, 'S3' => 9] as $code => $order) {
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'tambahSoal') && $request->data() == [
+            ...$package, 'table' => 'latihan', 'kd_soal' => $code, 'urutan' => $order, 'waktu' => 45, 'update_by' => 'IDG001',
+        ]);
+    }
+
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), 'DeleteSoalLatihan')
+        && $request->data() == ['table' => 'soal_ujian', 'kd_soal_latu' => 'L1', 'kd_soal' => 'S1']);
+});
+
+test('invalid questions and coordinators change nothing', function () {
+    $package = ['pelajaran' => 'P001', 'jenis' => '1', 'kelas' => 'I'];
+
+    $this->withSession(['admin' => $this->admin])
+        ->post(route('admin.data-soal.store'), ['staticCode' => 'A-1', 'text' => 'x', 'a' => '1', 'b' => '2', 'answer' => 'D'])
+        ->assertSessionHasErrors(['staticCode', 'd']);
+    $this->post(route('admin.paket-soal.attach', 'latihan'), ['codes' => ['S2'], 'minutes' => 90])
+        ->assertSessionHasErrors(['pelajaran', 'jenis', 'kelas']);
+    $this->post(route('admin.paket-soal.attach', ['kind' => 'latihan', ...$package]), ['codes' => [], 'minutes' => 0])
+        ->assertSessionHasErrors(['codes', 'minutes']);
+
+    $this->withSession(['admin' => ['access' => 'Koordinator'] + $this->admin]);
+    $this->get(route('admin.data-soal.edit', 'S1'))->assertForbidden();
+    $this->post(route('admin.data-soal.store'))->assertForbidden();
+    $this->put(route('admin.data-soal.update', 'S1'))->assertForbidden();
+    $this->delete(route('admin.data-soal.destroy', 'S2'))->assertForbidden();
+    $this->post(route('admin.paket-soal.attach', 'latihan'))->assertForbidden();
+    $this->delete(route('admin.paket-soal.detach', ['kind' => 'latihan', 'entry' => 'L1', 'code' => 'S1']))->assertForbidden();
+
+    Http::assertNothingSent();
+});
+
+test('coordinator reports show the participants of the chosen coordinator', function () {
+    $this->withSession(['admin' => $this->admin])
+        ->get(route('admin.materi-topik'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('table', null)
+            ->where('coordinatorOptions.0', ['value' => 'PDG001', 'label' => 'Ani (PDG001)'])
+        );
+
+    $this->get(route('admin.materi-topik', ['koordinator' => 'PDG001', 'urut' => '-scores.0']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('table.topics', ['AKF', 'ETK'])
+            ->has('table.rows', 2)
+            ->where('table.rows.0', ['uid' => 'UID1', 'name' => 'Siti', 'scores' => [3, 1], 'total' => 4])
+            ->where('table.query', ['urut' => '-scores.0', 'koordinator' => 'PDG001'])
+        );
+
+    $this->get(route('admin.materi-topik-detail', ['koordinator' => 'PDG001']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('table.rows', 1)
+            ->where('table.rows.0.number', 'U1')
+            ->where('table.rows.0.exam', 'TryOut WMI')
+            ->where('table.rows.0.scores', [3, 1])
+        );
+
+    $this->get(route('admin.summary-hasil-peserta', ['koordinator' => 'PDG001']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('table.rows', 2)
+            ->where('table.rows.0.score', 70)
+            ->where('table.rows.1.score', null)
+        );
+});
+
+test('a coordinator only sees their own group', function () {
+    $this->withSession(['admin' => ['id' => 'PDG001', 'name' => 'Ani', 'access' => 'Koordinator']]);
+
+    $this->get(route('admin.materi-topik'))
+        ->assertInertia(fn (Assert $page) => $page->where('selected', 'PDG001')->has('table.rows', 2));
+    $this->get(route('admin.materi-topik', ['koordinator' => 'PDG002']))
+        ->assertInertia(fn (Assert $page) => $page->where('table', null));
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'PDG002'));
 });
 
 test('question text is sent as plain text', function () {

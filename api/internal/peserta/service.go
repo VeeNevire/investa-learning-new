@@ -100,9 +100,13 @@ func dropEmptyPassword(fields map[string]any) {
 	}
 }
 
-func (s *Service) Sessions(ctx context.Context, uid string) ([]row.Row, error) {
+// Sessions menulis jam 12-an tanpa AM/PM seperti API lama. jam24 menambahkan key mulai dengan jam 24.
+func (s *Service) Sessions(ctx context.Context, uid string, jam24 bool) ([]row.Row, error) {
 	rows, err := s.Repository.Sessions(ctx, uid)
 	for _, r := range rows {
+		if jam24 {
+			r["mulai"] = moment.Format(r["start_time"], "2006-01-02 15:04:05")
+		}
 		r["start_time"] = moment.Format(r["start_time"], "2-01-2006 03:04:05")
 		r["end_time"] = moment.Format(r["end_time"], "2-01-2006 03:04:05")
 	}

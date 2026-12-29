@@ -41,6 +41,7 @@ func (h *Handler) Register(r *httpx.Router) {
 	r.Handle("POST /api/migrasi/admin/bank/soal/StoreSoal", h.storeSoal)
 	r.Handle("GET /api/migrasi/admin/bank/soal/EditSoal/{id}", h.findSoal)
 	r.Handle("GET /api/migrasi/admin/bank/soal/delete/{id}", h.deleteSoal)
+	r.Handle("DELETE /api/migrasi/admin/bank/soal/delete/{id}", h.deleteSoalAman) // tidak ada di API lama
 	r.Handle("POST /api/migrasi/admin/bank/soal/UpdateSoal", h.updateSoal)
 
 	r.Handle("GET /api/migrasi/admin/data/soal/MateriPelajaran", h.listPelajaran)
@@ -293,6 +294,19 @@ func (h *Handler) findSoal(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *Handler) deleteSoal(w http.ResponseWriter, r *http.Request) error {
+	return selesai(w, h.svc.DeleteSoal(r.Context(), r.PathValue("id")))
+}
+
+// deleteSoalAman menolak soal yang ada di paket atau pernah keluar di ujian: menghapusnya menurunkan
+// nilai lama peserta. Method-nya DELETE supaya API versi lama menolak, bukan menghapus tanpa syarat.
+func (h *Handler) deleteSoalAman(w http.ResponseWriter, r *http.Request) error {
+	dipakai, err := h.svc.SoalDipakai(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return err
+	}
+	if dipakai {
+		return httpx.Fail(http.StatusConflict, "Soal masih dipakai di paket atau ujian")
+	}
 	return selesai(w, h.svc.DeleteSoal(r.Context(), r.PathValue("id")))
 }
 

@@ -174,8 +174,15 @@ func (h *Handler) mobileAnalisUjian(w http.ResponseWriter, r *http.Request) erro
 	return httpx.JSON(w, http.StatusOK, httpx.M{"status": 200, "responses": true, "summary": summary, "data": rows})
 }
 
+// tampilHasilUjian menerima q, jenis_ujian, kelas, dan urut. Tanpa itu hasilnya sama dengan API lama.
 func (h *Handler) tampilHasilUjian(w http.ResponseWriter, r *http.Request) error {
-	page, err := h.svc.DaftarTryout(r.Context(), httpx.ParamInt(r, "page"))
+	in, err := httpx.ReadInput(r)
+	if err != nil {
+		return err
+	}
+	page, err := h.svc.DaftarTryout(r.Context(), httpx.ParamInt(r, "page"), Saring{
+		Kata: in.Str("q"), JenisUjian: in.Str("jenis_ujian"), Kelas: in.Str("kelas"), Urut: in.Str("urut"),
+	})
 	if err != nil {
 		return err
 	}
