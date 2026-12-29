@@ -49,6 +49,10 @@ jobs:
             echo "Pull code"
             git pull origin main
 
+            echo "Build API Go"
+            export PATH="$PATH:/usr/local/go/bin"
+            (cd api && go build -o bin/api ./cmd/api)
+
             echo "Install composer"
             composer install --no-dev --optimize-autoloader
 
@@ -87,6 +91,12 @@ jobs:
             chmod -R 777 storage bootstrap/cache
             chown -R www-data:www-data storage bootstrap/cache
 
+            echo "Restart API Go"
+            sudo systemctl restart investa-api
+
             echo "Restart PHP & Nginx"
             sudo systemctl restart php8.3-fpm
             sudo systemctl reload nginx
+
+            echo "Cek API Go dan database"
+            curl -fsS --retry 5 --retry-delay 1 --retry-connrefused -H "X-API-Key: $(grep '^API_KEY=' api/.env | cut -d= -f2)" http://127.0.0.1:3334/health
